@@ -1277,8 +1277,13 @@ impl Game<'_> {
     pub(super) fn face_skin(&mut self, uuid: u128, skin: &str) -> String {
         self.face_skin_body(uuid, skin)
     }
-    pub(super) fn spectator_live(&self) -> skins::SpectatorLive<'_> {
-        self.spectator_live_body()
+    pub(super) fn spectator_live_parts<'a>(
+        remote: Option<&'a Remote>,
+        downloads: &'a std::cell::RefCell<horizon_client::skins::Downloader>,
+        slots: &'a horizon_client::skins::SkinSlots,
+        atlas: &'a horizon_client::hud::HudAtlas,
+    ) -> skins::SpectatorLive<'a> {
+        Self::spectator_live_parts_body(remote, downloads, slots, atlas)
     }
     pub(super) fn decorate_chat(
         &self,

@@ -73,7 +73,12 @@ impl Game<'_> {
     pub(super) fn spectator_hotbar_key(&mut self, slot: i32) {
         let now = self.spectator_now();
         let menu = self.spectator_menu_if_needed();
-        let live = self.spectator_live();
+        let live = Self::spectator_live_parts(
+            self.remote.as_ref(),
+            &self.skin_downloads,
+            &self.skin_slots,
+            &self.gui.atlas,
+        );
         let outcome = self.spectator_gui.on_hotbar_selected(slot, now, menu, &live);
         self.spectator_outcome(outcome);
     }
@@ -81,7 +86,12 @@ impl Game<'_> {
     pub(super) fn spectator_action_key(&mut self) {
         let now = self.spectator_now();
         let menu = self.spectator_menu_if_needed();
-        let live = self.spectator_live();
+        let live = Self::spectator_live_parts(
+            self.remote.as_ref(),
+            &self.skin_downloads,
+            &self.skin_slots,
+            &self.gui.atlas,
+        );
         let outcome = self.spectator_gui.on_action_key(now, menu, &live);
         self.spectator_outcome(outcome);
     }
@@ -92,7 +102,12 @@ impl Game<'_> {
     /// `MouseHandler.onScroll` in spectator mode with the menu up.
     pub(super) fn spectator_scroll(&mut self, wheel: i32) {
         let now = self.spectator_now();
-        let live = self.spectator_live();
+        let live = Self::spectator_live_parts(
+            self.remote.as_ref(),
+            &self.skin_downloads,
+            &self.skin_slots,
+            &self.gui.atlas,
+        );
         self.spectator_gui.on_mouse_scrolled(wheel, now, &live);
     }
     /// `Hud.extractHotbar` for a spectator.
@@ -103,7 +118,12 @@ impl Game<'_> {
             .map(|n| keybinds::display_name(self.settings.keys.get(&format!("key.hotbar.{n}"))))
             .collect();
         let font = &self.gui.atlas.font;
-        let live = self.spectator_live();
+        let live = Self::spectator_live_parts(
+            self.remote.as_ref(),
+            &self.skin_downloads,
+            &self.skin_slots,
+            &self.gui.atlas,
+        );
         let draws = self
             .spectator_gui
             .hotbar(w, h, now, &|slot| labels[slot].clone(), font, &live);
@@ -113,7 +133,12 @@ impl Game<'_> {
     /// `SpectatorGui.extractAction`: the prompt or selected name above the contextual bar.
     pub(super) fn draw_spectator_action(&self, batch: &mut HudBatch) {
         let (w, h) = (batch.width as i32, batch.height as i32);
-        let live = self.spectator_live();
+        let live = Self::spectator_live_parts(
+            self.remote.as_ref(),
+            &self.skin_downloads,
+            &self.skin_slots,
+            &self.gui.atlas,
+        );
         let draws = self.spectator_gui.action(
             w,
             h,

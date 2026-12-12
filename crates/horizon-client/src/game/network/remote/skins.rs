@@ -59,14 +59,13 @@ impl horizon_client::spectator_menu::LivePlayers for SpectatorLive<'_> {
             .unwrap_or_else(|| horizon_client::tab_list::default_skin(uuid).to_owned());
         // `face_skin` for the tab list and spectator menu: the downloaded
         // skin once it is in the atlas, until then the profile's default.
-        let skin =
-            if (skin.starts_with("skins/") || skin == "horizon/offline_skin")
-                && !skin_resident(self.downloads, self.slots, self.atlas, &skin)
-            {
-                horizon_client::tab_list::default_skin(uuid).to_owned()
-            } else {
-                skin
-            };
+        let skin = if (skin.starts_with("skins/") || skin == "horizon/offline_skin")
+            && !skin_resident(self.downloads, self.slots, self.atlas, &skin)
+        {
+            horizon_client::tab_list::default_skin(uuid).to_owned()
+        } else {
+            skin
+        };
         Some(horizon_client::spectator_menu::LivePlayer { skin, enabled })
     }
 }
@@ -530,13 +529,19 @@ impl Game<'_> {
         )
     }
     /// The live tab-list lookup the spectator menu resolves its members
-    /// through; see [`SpectatorLive`].
-    pub(super) fn spectator_live_body(&self) -> SpectatorLive<'_> {
+    /// through, from the caller's own field borrows so it can be passed
+    /// while `spectator_gui` is borrowed mutably; see [`SpectatorLive`].
+    pub(super) fn spectator_live_parts_body<'a>(
+        remote: Option<&'a Remote>,
+        downloads: &'a std::cell::RefCell<horizon_client::skins::Downloader>,
+        slots: &'a horizon_client::skins::SkinSlots,
+        atlas: &'a horizon_client::hud::HudAtlas,
+    ) -> SpectatorLive<'a> {
         SpectatorLive {
-            remote: self.remote.as_ref(),
-            downloads: &self.skin_downloads,
-            slots: &self.skin_slots,
-            atlas: &self.gui.atlas,
+            remote,
+            downloads,
+            slots,
+            atlas,
         }
     }
     /// A player's skin and model as drawn: the downloaded skin once it is in
