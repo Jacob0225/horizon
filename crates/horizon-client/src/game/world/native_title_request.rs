@@ -13,6 +13,7 @@ use mod_api::{NativeTitleResult, TitleRequest};
 pub(super) enum PendingTitleRequest {
     Title(TitleRequest),
     OptionsPage(Page),
+    PauseOptionsPage(Page),
 }
 
 /// The queue's decision, apart from the game: `title` where the title is, `on_title` whether any title screen is up
@@ -85,6 +86,28 @@ impl Game<'_> {
         NativeTitleResult::Queued
     }
 
+    pub(in crate::game) fn request_pause_options_page(&mut self, page: String) -> bool {
+        if self.native_title_request.is_some()
+            || self.pending_entry.is_some()
+            || !self.pause_options_request_here()
+        {
+            return false;
+        }
+        let Some(page) = Self::named_options_page(&page) else {
+            return false;
+        };
+        self.native_title_request = Some(PendingTitleRequest::PauseOptionsPage(page));
+        true
+    }
+
+    fn pause_options_request_here(&self) -> bool {
+        self.title.is_none()
+            && self.player.is_some()
+            && self
+                .current_screen()
+                .is_some_and(|screen| screen.id == "paused")
+    }
+
     /// A title screen is up (the main page or any other) with no world and no in-game screen over it.
     fn on_title_screen(&self) -> bool {
         self.title.is_some() && self.screen == Screen::Playing
@@ -94,6 +117,7 @@ impl Game<'_> {
     fn title_request_here(&self, request: &PendingTitleRequest) -> bool {
         match request {
             PendingTitleRequest::Title(TitleRequest::MainPage) => self.on_title_screen(),
+            PendingTitleRequest::PauseOptionsPage(_) => self.pause_options_request_here(),
             _ => self.title_state() == TitleState::Main,
         }
     }
@@ -126,6 +150,10 @@ impl Game<'_> {
         let request = match request {
             PendingTitleRequest::OptionsPage(page) => {
                 self.open_options_at(true, page);
+                return Ok(());
+            }
+            PendingTitleRequest::PauseOptionsPage(page) => {
+                self.open_options_at(false, page);
                 return Ok(());
             }
             PendingTitleRequest::Title(request) => request,
@@ -277,6 +305,43 @@ mod tests {
                 });
             },
         );
+    }
+
+    #[test]
+    #[ignore = "daily"]
+    fn pause_options_request_opens_and_returns_to_pause() {
+        struct TestLoop;
+        impl EventLoopCtl for TestLoop {
+            fn exit(&self) {
+                panic!("opening pause options must not exit");
+            }
+            fn set_control_flow(&self, _: winit::event_loop::ControlFlow) {}
+        }
+
+        crate::game::native_entity_refs::tests::with_client_game(|game| {
+            game.title = None;
+            game.player =
+                Some(horizon_client::motion::PlayerMotion::new(game.motion, Vec3::ZERO).unwrap());
+            game.screen = Screen::Playing;
+            assert!(!game.request_pause_options_page("controls".into()));
+            game.screen = Screen::Paused;
+            assert!(!game.request_pause_options_page("unknown".into()));
+            assert!(game.request_pause_options_page("controls".into()));
+            assert!(!game.request_pause_options_page("sound".into()));
+            assert_eq!(game.screen, Screen::Paused);
+            game.drain_native_title_request(&TestLoop).unwrap();
+            assert_eq!(game.options_page().as_deref(), Some("controls"));
+            game.options_key(winit::keyboard::KeyCode::Escape, None)
+                .unwrap();
+            assert_eq!(game.screen, Screen::Paused);
+
+            assert!(game.request_pause_options_page("main".into()));
+            game.screen = Screen::Playing;
+            game.forget_stale_native_title_request();
+            game.screen = Screen::Paused;
+            game.drain_native_title_request(&TestLoop).unwrap();
+            assert_eq!(game.screen, Screen::Paused);
+        });
     }
 
     #[test]

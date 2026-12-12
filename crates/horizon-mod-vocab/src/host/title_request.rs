@@ -32,4 +32,12 @@ pub trait TitleRequestClientHost {
     /// entry returns `Busy`. Outside the title's main page this returns `NotTitle`.
     #[access(ClientSetup)]
     fn request_title_options_page(&mut self, page: String) -> NativeTitleResult;
+
+    /// Queues a built-in Options page from the unobstructed in-game pause
+    /// menu. Accepts the same names as `options_page()`. Returns false for
+    /// unknown pages, outside pause, or while another request is pending.
+    /// The request is dropped if the pause menu closes before it runs.
+    /// Closing Options returns to the pause menu through its normal path.
+    #[access(WorldOnly)]
+    fn request_pause_options_page(&mut self, page: String) -> bool;
 }
