@@ -681,6 +681,59 @@ mod tests {
         );
     }
 
+    /// A non-finite patched `speed_multiplier` is still fuel, and the cook time
+    /// follows vanilla's `speed > 0` gate: NaN leaves the full cook time, while
+    /// +Infinity brings it to zero so the first lit tick already smelts.
+    #[test]
+    fn non_finite_speed_multiplier_matches_vanilla_cook_time() {
+        use horizon_core::nbt::Tag;
+        let (items, recipes, providers) = data("nonfinite-fuel");
+        let context = crate::test_resources::server_loop_context();
+        let patched = |speed: Tag| {
+            let mut stack = ItemStack::new("test:husk", 1);
+            stack.data_mut().set_loot_component(
+                "minecraft:cooking_fuel",
+                &Some(Tag::compound([
+                    ("burn_time", Tag::Int(20)),
+                    ("speed_multiplier", speed),
+                ])),
+            );
+            stack
+        };
+        let furnace = |fuel: ItemStack| Furnace {
+            kind: FurnaceKind::Furnace,
+            items: [Some(ItemStack::new("test:ore", 1)), Some(fuel), None],
+            lit_remaining: 0,
+            lit_total: 0,
+            cooking_timer: 0,
+            cooking_total: 200,
+            speed: 1.0,
+            recipes_used: HashMap::new(),
+        };
+        let tick = |f: &mut Furnace| {
+            f.tick(
+                context,
+                &recipes,
+                &items,
+                &providers,
+                &mut Vec::new(),
+                &|s| crate::crafting::CraftingRemainder::crafting_remainder(&items, s),
+            )
+        };
+        let mut f = furnace(patched(Tag::Float(f32::NAN.to_bits())));
+        assert_eq!(tick(&mut f), Some(true), "NaN speed still burns");
+        assert_eq!((f.lit_total, f.cooking_total), (20, 200));
+        assert!(f.items[2].is_none(), "nothing smelted yet");
+        let mut f = furnace(patched(Tag::Float(f32::INFINITY.to_bits())));
+        assert_eq!(tick(&mut f), Some(true));
+        assert_eq!(
+            f.items[2].as_ref().map(|s| (&*s.item, s.count)),
+            Some(("test:ingot", 1)),
+            "+Infinity speed smelts on the first lit tick"
+        );
+        assert!(f.items[0].is_none(), "the input was used up");
+    }
+
     /// `tick_to_burn` stops where `AbstractFurnaceBlockEntity.burn` makes the result: the
     /// finished cook comes back with its recipe and result, nothing made yet. `burn` then
     /// makes the result the caller settled on (a mod's, through `prepare_block_craft`). No

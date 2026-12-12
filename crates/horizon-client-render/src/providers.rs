@@ -152,15 +152,25 @@ impl Providers {
             .map_or(0, |(time, _)| Self::eval(&time, fast, &self.ints, 0) as i32)
     }
     pub fn speed(&self, items: &Items, stack: &ItemStack, fast: bool) -> f32 {
-        cooking_fuel(items, stack).map_or(1.0, |(_, speed)| {
-            Self::eval(&speed, fast, &self.floats, 0) as f32
+        cooking_fuel(items, stack).map_or(1.0, |(_, speed)| match speed {
+            FuelSpeed::Literal(f) => f,
+            FuelSpeed::Provider(v) => Self::eval(&v, fast, &self.floats, 0) as f32,
         })
     }
 }
 
+/// A `cooking_fuel` speed multiplier: a literal float, which may be non-finite
+/// (`ResolvableFloat`'s `Codec.FLOAT` allows NaN and infinities, which JSON
+/// cannot hold), or a provider value still to resolve.
+#[derive(Clone, Debug, PartialEq)]
+pub enum FuelSpeed {
+    Literal(f32),
+    Provider(Value),
+}
+
 /// `ItemStack.get(COOKING_FUEL)`: the stack's (burn_time, speed_multiplier) providers,
 /// respecting component patches before falling back to the item's defaults.
-pub fn cooking_fuel(items: &Items, stack: &ItemStack) -> Option<(Value, Value)> {
+pub fn cooking_fuel(items: &Items, stack: &ItemStack) -> Option<(Value, FuelSpeed)> {
     if let Some(data) = stack.data() {
         if data.other("!minecraft:cooking_fuel").is_some() {
             return None;
@@ -177,12 +187,29 @@ pub fn cooking_fuel(items: &Items, stack: &ItemStack) -> Option<(Value, Value)> 
                     other => horizon_core::json_nbt::tag_to_json(other).ok(),
                 }
             }
+            fn speed_provider(tag: &Tag) -> Option<FuelSpeed> {
+                match tag {
+                    Tag::Byte(n) => Some(FuelSpeed::Literal(f32::from(*n))),
+                    Tag::Short(n) => Some(FuelSpeed::Literal(f32::from(*n))),
+                    Tag::Int(n) => Some(FuelSpeed::Literal(*n as f32)),
+                    Tag::Long(n) => Some(FuelSpeed::Literal(*n as f32)),
+                    Tag::Float(bits) => Some(FuelSpeed::Literal(f32::from_bits(*bits))),
+                    Tag::Double(bits) => Some(FuelSpeed::Literal(f64::from_bits(*bits) as f32)),
+                    // Named and structured providers remain supported.
+                    other => horizon_core::json_nbt::tag_to_json(other)
+                        .ok()
+                        .map(FuelSpeed::Provider),
+                }
+            }
             let burn = provider(own.get("burn_time")?)?;
-            let speed = provider(own.get("speed_multiplier")?)?;
+            let speed = speed_provider(own.get("speed_multiplier")?)?;
             return Some((burn, speed));
         }
     }
-    items.get(&stack.item).and_then(|i| i.fuel.clone())
+    items
+        .get(&stack.item)
+        .and_then(|i| i.fuel.clone())
+        .map(|(burn, speed)| (burn, FuelSpeed::Provider(speed)))
 }
 
 #[cfg(test)]
@@ -270,7 +297,10 @@ mod tests {
         };
         // The type default stands where the stack carries no patch.
         let plain = ItemStack::new("test:coal", 1);
-        assert_eq!(cooking_fuel(&items, &plain), Some((json!(200), json!(1.0))));
+        assert_eq!(
+            cooking_fuel(&items, &plain),
+            Some((json!(200), FuelSpeed::Provider(json!(1.0))))
+        );
         assert_eq!(providers.burn_time(&items, &plain, false), 200);
         assert_eq!(providers.speed(&items, &plain, false), 1.0);
         // A replaced component wins over the default.
@@ -301,5 +331,26 @@ mod tests {
             &Some(Tag::compound([("burn_time", Tag::Int(10))])),
         );
         assert_eq!(cooking_fuel(&items, &malformed), None);
+        // Non-finite literal speeds stay valid fuel: `Codec.FLOAT` permits
+        // NaN and infinities, which JSON (and `tag_to_json`) cannot hold.
+        let nan = patched("test:stone", Tag::Int(55), Tag::Float(f32::NAN.to_bits()));
+        assert!(matches!(
+            cooking_fuel(&items, &nan),
+            Some((_, FuelSpeed::Literal(f))) if f.is_nan()
+        ));
+        assert_eq!(providers.burn_time(&items, &nan, false), 55);
+        assert!(providers.speed(&items, &nan, false).is_nan());
+        let inf = patched(
+            "test:stone",
+            Tag::Int(55),
+            Tag::Double(f64::INFINITY.to_bits()),
+        );
+        assert_eq!(providers.speed(&items, &inf, false), f32::INFINITY);
+        let neg_inf = patched(
+            "test:stone",
+            Tag::Int(55),
+            Tag::Float(f32::NEG_INFINITY.to_bits()),
+        );
+        assert_eq!(providers.speed(&items, &neg_inf, false), f32::NEG_INFINITY);
     }
 }
