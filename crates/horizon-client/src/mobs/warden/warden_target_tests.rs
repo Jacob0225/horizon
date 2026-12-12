@@ -154,3 +154,35 @@ fn an_allied_vibration_is_not_heard() {
     });
     assert!(ran, "vanilla data is missing");
 }
+
+/// `Warden.getTarget` (`Mob.getTargetFromBrain` via `asValidTarget`): a
+/// stored attack target `canTargetEntity` refuses - here an invulnerable
+/// zombie - reads as `None`, and the failed read leaves the memory slot
+/// untouched (only `StopAttackingIfTargetInvalid` erases it).
+#[test]
+#[ignore = "daily"]
+fn an_invulnerable_stored_target_reads_as_none_and_the_slot_survives() {
+    let others = [zombie(2, true), zombie(3, false)];
+    let ran = with_test_world(&others, |w, types| {
+        let mut m = warden_mob(types, 1);
+        warden_brain::mem(&mut m).attack_target.set(Who::Mob(3));
+        assert_eq!(
+            valid_brain_target(&m, w),
+            Some(Who::Mob(3)),
+            "a targetable stored target"
+        );
+        warden_brain::mem(&mut m).attack_target.set(Who::Mob(2));
+        assert_eq!(
+            valid_brain_target(&m, w),
+            None,
+            "an invulnerable stored target"
+        );
+        assert_eq!(
+            brain_target(&m),
+            Some(Who::Mob(2)),
+            "the refused read keeps the stored target"
+        );
+        assert!(warden_brain::mem(&mut m).attack_target.present());
+    });
+    assert!(ran, "vanilla data is missing");
+}

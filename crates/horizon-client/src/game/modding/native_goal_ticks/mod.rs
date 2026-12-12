@@ -510,8 +510,11 @@ impl BehaviorCxBackend for GoalCx<'_, '_> {
 
     fn attack_target(&self) -> Option<LivingRef> {
         // The brain's own target read through the engine's path, the handle
-        // resolved in the tick's view.
-        let who = mobs::ai::brain_target(self.m)??;
+        // resolved in the tick's view. A warden's is its validated
+        // `getTarget` (`Warden.getTargetFromBrain`): a stored target
+        // `canTargetEntity` refuses reads as none here, without clearing
+        // the memory.
+        let who = mobs::ai::brain_target_validated(self.m, self.w)??;
         let host = self.w.goal_host?;
         let epoch = host.epoch()?;
         let id = match who {

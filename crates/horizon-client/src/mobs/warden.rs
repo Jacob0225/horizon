@@ -473,10 +473,11 @@ pub(super) fn increase_anger(
         return;
     }
     warden_brain::set_dig_cooldown(m);
+    // `getTarget() instanceof Player` in vanilla: the validated target.
+    let maybe_switch = valid_brain_target(m, w) != Some(Who::Player);
     let Some(st) = m.extra.warden.as_mut() else {
         return;
     };
-    let maybe_switch = st.target() != Some(Who::Player);
     let new = st.anger.increase(who, amount);
     if who == Who::Player
         && maybe_switch
@@ -597,6 +598,19 @@ pub(super) fn do_hurt_target(
 /// The brain's attack target (`Warden.getTarget` before `asValidTarget`).
 pub fn brain_target(m: &Mob) -> Option<Who> {
     warden_brain::mem_ref(m).and_then(|mem| mem.attack_target.value())
+}
+
+/// `Warden.getTarget`: `Mob.getTargetFromBrain` runs the stored
+/// `ATTACK_TARGET` memory through `asValidTarget`, which for a warden is
+/// [`can_target`] (`Warden.canTargetEntity`: creative/spectator players,
+/// wardens, allies, invulnerable and dead entities are refused; an armor
+/// stand never arrives as a `Who`). A refused target reads as `None` and
+/// the memory slot is left untouched, as in vanilla: only
+/// `StopAttackingIfTargetInvalid` erases it. Behaviors that read the
+/// memory raw in vanilla (the sonic boom's start, melee, the walk/look
+/// setters) keep using [`brain_target`].
+pub fn valid_brain_target(m: &Mob, w: &MobWorld) -> Option<Who> {
+    brain_target(m).filter(|who| can_target(w, m.id, *who))
 }
 
 // ---- vibrations ----
@@ -835,12 +849,16 @@ pub fn server_ai_step(
             radius: DARKNESS_RADIUS,
         });
     }
-    if m.age.is_multiple_of(20)
-        && let Some(st) = m.extra.warden.as_mut()
-    {
-        st.anger
-            .tick(|who| can_target(w, m.id, who), |uuid| w.who_by_uuid(uuid));
-        st.client_anger = st.anger.active_anger(st.target());
+    if m.age.is_multiple_of(20) {
+        // `syncClientAngerLevel` reads `getActiveAnger`, which asks the
+        // validated `getTarget`; computing it cannot borrow the state the
+        // anger tick mutates, and `can_target` does not read anger.
+        let target = valid_brain_target(m, w);
+        if let Some(st) = m.extra.warden.as_mut() {
+            st.anger
+                .tick(|who| can_target(w, m.id, who), |uuid| w.who_by_uuid(uuid));
+            st.client_anger = st.anger.active_anger(target);
+        }
     }
     let target_change = m.extra.warden.as_ref().and_then(|st| {
         st.brain
@@ -872,7 +890,9 @@ pub(super) fn tick_sonic_boom(m: &mut Mob, w: &MobWorld, events: &mut Vec<MobEve
         return;
     }
     mm.sonic_boom_sound_cooldown.set_ttl((), 60 - 34);
-    if !can_target(w, m.id, target) {
+    // `SonicBoom.tick` filters the stored target through `canTargetEntity`
+    // for the beam (the look above reads the memory raw, as vanilla does).
+    if valid_brain_target(m, w) != Some(target) {
         return;
     }
     let Some(t) = w.target_info(target) else {
