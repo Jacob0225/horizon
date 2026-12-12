@@ -10995,8 +10995,21 @@ impl Renderer {
         let primitives_after_pack =
             world_primitives && pack_post && pack_writes_depth && scaled.is_some();
         let pass_primitives = world_primitives && !primitives_after_pack;
-        if !primitives_after_pack && let Some(p) = &mut self.pack_primitives {
-            p.release();
+        // What the over-pack pass made outlives frames without mod primitives, so a mod drawing
+        // on some frames only doesn't make it again each time; a pack turned off, reloaded or
+        // resized leaves nothing behind.
+        if let Some(primitives) = &mut self.pack_primitives {
+            let pack_depth = (self.pack_post.as_ref())
+                .and_then(|p| p.1.as_ref())
+                .filter(|_| pack_post && pack_writes_depth)
+                .and_then(|p| p.depth_texture());
+            match pack_depth {
+                Some(pack_depth) => primitives.keep_for(
+                    pack_depth,
+                    [target_texture.width(), target_texture.height()],
+                ),
+                None => primitives.release(),
+            }
         }
         // GameRenderer.useImprovedTransparency. A shader pack keeps its own
         // path. Without the room for its targets (#13624) this frame draws translucent things
