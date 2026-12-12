@@ -1939,8 +1939,9 @@ impl Items {
     /// (`LivingEntity.dropFromEntityInteractLootTable`): `target` as
     /// TARGET_ENTITY, `interacting` as INTERACTING_ENTITY (none for a
     /// dispenser), `held` as TOOL; no THIS_ENTITY and no ORIGIN, so
-    /// `entity_properties` on `this` fails and on
-    /// `target_entity`/`interacting_entity` asks `matcher`. The stacks
+    /// `entity_properties` on `this` fails, on
+    /// `target_entity`/`interacting_entity` asks `matcher`, and every
+    /// `location_check` fails. The stacks
     /// come after the stack splitter. Empty when there is no table.
     pub fn loot_table_entity_interact<R: RandomSource>(
         &self,
@@ -1959,6 +1960,8 @@ impl Items {
             EntitySlots {
                 target: target.map(|entity| (entity, matcher)),
                 interacting: interacting.map(|entity| (entity, matcher)),
+                // No ORIGIN in ENTITY_INTERACT: `LocationCheck` fails.
+                location: Some(&|_| Some(false)),
                 ..Default::default()
             },
             random,
@@ -2015,7 +2018,7 @@ impl Items {
             target: slots.this,
             interact_target: slots.target,
             interact_actor: slots.interacting,
-            location: None,
+            location: slots.location,
             keep_empty,
         };
         // LootTable.getRandomItemsRaw visits the table itself first.
@@ -2350,6 +2353,9 @@ struct EntitySlots<'a> {
     this: Option<EntityTarget<'a>>,
     target: Option<EntityTarget<'a>>,
     interacting: Option<EntityTarget<'a>>,
+    /// Bound only by `ENTITY_INTERACT`, which has no ORIGIN: answers
+    /// false to every `location_check`, as vanilla's missing ORIGIN does.
+    location: Option<&'a dyn Fn(&Value) -> Option<bool>>,
 }
 struct LootContext<'a, R> {
     query: std::rc::Rc<horizon_world::loot::query::LootQuery>,
@@ -4590,7 +4596,8 @@ mod tests {
     /// `ENTITY_INTERACT` (`dropFromEntityInteractLootTable`): the roll
     /// binds `target_entity` and `interacting_entity` and no `this`, so a
     /// condition on `this` fails even when both slots are bound, and a
-    /// missing interactor (a dispenser) fails its slot alone.
+    /// missing interactor (a dispenser) fails its slot alone. With no
+    /// ORIGIN in the param set, a `location_check` fails too.
     #[test]
     fn entity_interact_context_binds_target_and_interacting_only() {
         let mut items = Items::for_tests(HashMap::new());
@@ -4612,6 +4619,9 @@ mod tests {
                     gated("target_entity", "minecraft:emerald"),
                     gated("interacting_entity", "minecraft:diamond"),
                     gated("this", "minecraft:stick"),
+                    {"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:iron_ingot",
+                        "condition":{"type":"minecraft:location_check","predicate":{
+                            "dimension":"minecraft:overworld"}}}]},
                     {"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:armadillo_scute"}]}
                 ]}),
             )]
