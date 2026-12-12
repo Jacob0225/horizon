@@ -1277,6 +1277,9 @@ impl Game<'_> {
     pub(super) fn face_skin(&mut self, uuid: u128, skin: &str) -> String {
         self.face_skin_body(uuid, skin)
     }
+    pub(super) fn spectator_live(&self) -> skins::SpectatorLive<'_> {
+        self.spectator_live_body()
+    }
     pub(super) fn decorate_chat(
         &self,
         bound: &play::ChatTypeBound,
