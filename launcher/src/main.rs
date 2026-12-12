@@ -248,6 +248,12 @@ struct QueuedInstall {
     source: InstallSource,
 }
 
+#[derive(Clone, Copy)]
+struct BuildImportRoute {
+    origin: Page,
+    dropped: bool,
+}
+
 struct PendingBuildImport {
     path: std::path::PathBuf,
     instance: instances::Instance,
@@ -351,6 +357,8 @@ struct Launcher {
     import_error: Option<String>,
     /// A picked or dropped build waiting for the player to trust it (`build_import_consent`).
     pending_build_import: Option<PendingBuildImport>,
+    /// Routing for the build import that is waiting for consent or running.
+    active_build_import_route: Option<BuildImportRoute>,
     /// The page where a dropped build import started, so its progress and result stay there.
     build_import_origin: Option<Page>,
     build_import_dropped: bool,

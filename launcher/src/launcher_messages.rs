@@ -300,7 +300,8 @@ impl Launcher {
                 Msg::DiskUse(disk) => self.disk = disk,
                 Msg::Storage(result) => self.storage_arrived(result),
                 Msg::Imported(result) => {
-                    let dropped = self.build_import_dropped;
+                    let dropped_route = self.active_build_import_route.take();
+                    let dropped = dropped_route.is_some_and(|route| route.dropped);
                     self.importing_build = false;
                     self.installed = backend::installed();
                     match result {
@@ -317,9 +318,11 @@ impl Launcher {
                         Err(e) if dropped => self.importing.note = Some(Err(e)),
                         Err(e) => self.import_error = Some(e),
                     }
-                    if !dropped {
-                        self.build_import_origin = None;
-                        self.build_import_dropped = false;
+                    if let Some(route) = dropped_route.filter(|route| route.dropped) {
+                        self.build_import_origin = Some(route.origin);
+                        self.build_import_dropped = true;
+                    } else {
+                        self.clear_build_import_notice();
                     }
                 }
                 Msg::Pruned(gone) => {

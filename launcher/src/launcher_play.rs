@@ -225,6 +225,10 @@ impl Launcher {
         }
         self.import_error = None;
         self.importing.note = None;
+        self.active_build_import_route = Some(BuildImportRoute {
+            origin: self.page,
+            dropped,
+        });
         self.build_import_origin = Some(self.page);
         self.build_import_dropped = dropped;
         self.pending_build_import = Some(PendingBuildImport { path, instance });
@@ -248,6 +252,7 @@ impl Launcher {
     /// Cancel and Escape: the build asked about is not imported.
     pub(crate) fn cancel_build_import(&mut self) {
         self.pending_build_import = None;
+        self.active_build_import_route = None;
         self.clear_build_import_notice();
     }
 

@@ -126,8 +126,15 @@ impl Launcher {
     /// What the last drop did, in a corner over the page until closed.
     pub(super) fn import_note(&self, cx: &mut Context<Self>) -> Option<Div> {
         let t = self.theme;
-        let build_drop_here =
-            self.build_import_dropped && self.build_import_origin == Some(self.page);
+        let build_drop_here = self
+            .active_build_import_route
+            .or_else(|| {
+                self.build_import_dropped.then_some(BuildImportRoute {
+                    origin: self.build_import_origin?,
+                    dropped: true,
+                })
+            })
+            .is_some_and(|route| route.dropped && route.origin == self.page);
         let line = match (&self.importing.note, self.importing.busy) {
             (_, n) if n > 0 => text(theme::LABEL)
                 .text_color(t.ink_soft)
