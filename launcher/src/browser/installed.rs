@@ -163,12 +163,16 @@ impl Installed {
         Self::load(home)?;
         let path = home.join(MANIFEST);
         let bytes = serde_json::to_vec_pretty(self).map_err(|e| e.to_string())?;
-        let part = tempfile::NamedTempFile::new_in(home)
+        let mut part = tempfile::Builder::new()
+            .prefix(&format!(".{MANIFEST}."))
+            .suffix(".part")
+            .tempfile_in(home)
             .map_err(|e| format!("{}: {e}", path.display()))?;
-        fs::write(part.path(), bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+        std::io::Write::write_all(&mut part, &bytes)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         part.persist(&path)
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-        Ok(())
+            .map(|_| ())
+            .map_err(|e| format!("{}: {e}", path.display()))
     }
 
     pub fn find(&self, source: SourceId, project: &str) -> Option<&Entry> {
