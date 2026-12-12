@@ -2187,6 +2187,7 @@ fn planted_links_do_not_redirect_world_writes() {
         std::os::unix::fs::symlink(outside.join(target), world.join(name)).unwrap();
     };
     link("lock", "session.lock");
+    assert!(!super::SessionLock::is_locked(&world));
     assert!(super::SessionLock::acquire(&world).is_err());
 
     link("staged", "level.dat_new");

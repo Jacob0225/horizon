@@ -299,12 +299,9 @@ impl SessionLock {
         options.write(true);
         let file = match horizon_core::no_follow::open(&options, &world.join("session.lock")) {
             Ok(file) => file,
-            Err(e) => {
-                return matches!(
-                    e.kind(),
-                    std::io::ErrorKind::PermissionDenied | std::io::ErrorKind::InvalidInput
-                );
-            }
+            // A symlink (`InvalidInput`) is refused by `acquire` and reported by
+            // `world_management::symlinks`, not misclassified as another running instance.
+            Err(e) => return e.kind() == std::io::ErrorKind::PermissionDenied,
         };
         match try_lock(&file) {
             Err(fs::TryLockError::WouldBlock) => true,

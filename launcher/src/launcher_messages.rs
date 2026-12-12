@@ -445,7 +445,11 @@ impl Launcher {
                             .selected_instance()
                             .is_some_and(|i| Some(&i.id) == wanted.as_ref() && i.version == built);
                     if play_now {
-                        self.play();
+                        if self.pending_build_import.is_some() {
+                            self.deferred_play_after_build = wanted.zip(built);
+                        } else {
+                            self.play();
+                        }
                     }
                 }
                 Msg::LauncherProgress(p) => {

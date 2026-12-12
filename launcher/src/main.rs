@@ -357,6 +357,8 @@ struct Launcher {
     import_error: Option<String>,
     /// A picked or dropped build waiting for the player to trust it (`build_import_consent`).
     pending_build_import: Option<PendingBuildImport>,
+    /// A finished "Build and play" waiting for the unsigned-build consent dialog to close.
+    deferred_play_after_build: Option<(String, String)>,
     /// Routing for the build import that is waiting for consent or running.
     active_build_import_route: Option<BuildImportRoute>,
     /// The page where a dropped build import started, so its progress and result stay there.

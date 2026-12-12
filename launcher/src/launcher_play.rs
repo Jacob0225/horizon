@@ -240,6 +240,7 @@ impl Launcher {
         let Some(PendingBuildImport { path, instance }) = self.pending_build_import.take() else {
             return;
         };
+        self.deferred_play_after_build = None;
         self.importing_build = true;
         let tx = self.tx.clone();
         std::thread::spawn(move || {
@@ -254,6 +255,19 @@ impl Launcher {
         self.pending_build_import = None;
         self.active_build_import_route = None;
         self.clear_build_import_notice();
+        self.resume_deferred_play_after_build();
+    }
+
+    fn resume_deferred_play_after_build(&mut self) {
+        let Some((wanted, built)) = self.deferred_play_after_build.take() else {
+            return;
+        };
+        if self
+            .selected_instance()
+            .is_some_and(|i| i.id == wanted && i.version.as_deref() == Some(built.as_str()))
+        {
+            self.play();
+        }
     }
 
     pub(crate) fn clear_build_import_notice(&mut self) {
@@ -312,15 +326,19 @@ impl Launcher {
                 .justify_center()
                 .bg(crate::glass_ui::scrim())
                 .child(
-                    plate(&t)
-                        .w(px(520.))
-                        .p(px(28.))
-                        .bg(t.surface)
-                        .rounded(px(16.))
-                        .border_1()
-                        .border_color(t.rule)
-                        .shadow_lg()
-                        .flex()
+                    if t.glass {
+                        crate::glass_ui::dialog_plate(horizon_theme::glass::radius::MODAL)
+                    } else {
+                        plate(&t)
+                            .bg(t.surface)
+                            .rounded(px(16.))
+                            .border_1()
+                            .border_color(t.rule)
+                            .shadow_lg()
+                    }
+                    .w(px(520.))
+                    .p(px(28.))
+                    .flex()
                         .flex_col()
                         .gap(px(18.))
                         .child(
@@ -508,6 +526,7 @@ impl Launcher {
         if self.pending_build_import.is_some() {
             return;
         }
+        self.deferred_play_after_build = None;
         let id = self
             .selected_instance()
             .map_or(instances::DEFAULT, |i| i.id.as_str());

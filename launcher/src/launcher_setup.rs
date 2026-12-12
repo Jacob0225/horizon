@@ -139,6 +139,7 @@ impl Launcher {
             importing_build: false,
             import_error: None,
             pending_build_import: None,
+            deferred_play_after_build: None,
             active_build_import_route: None,
             build_import_origin: None,
             build_import_dropped: false,
