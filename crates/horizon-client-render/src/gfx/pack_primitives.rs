@@ -106,12 +106,11 @@ impl PackPrimitives {
         self.depth = None;
     }
 
-    /// Keeps only what still fits the pack's `depthtex0` and a picture `size` pixels big: a
-    /// pack reloaded or resized leaves no texture behind.
-    pub(super) fn keep_for(&mut self, pack_depth: &wgpu::Texture, size: [u32; 2]) {
-        if self.group.as_ref().is_some_and(|(t, _)| t != pack_depth) {
-            self.group = None;
-        }
+    /// Keeps only the converted depth, while it fits a picture `size` pixels big. The bind
+    /// group goes: it holds the pack's `depthtex0`, which the pack may replace later this frame
+    /// (a resize or a render scale), and `depth` makes it again cheaply.
+    pub(super) fn keep_for(&mut self, size: [u32; 2]) {
+        self.group = None;
         if (self.depth.as_ref()).is_some_and(|(t, _)| [t.width(), t.height()] != size) {
             self.depth = None;
         }
