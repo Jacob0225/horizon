@@ -983,7 +983,8 @@ impl B {
                 };
                 let alive = cx.w.target_info(target).is_some_and(|t| t.alive);
                 let can = warden::can_target(cx.w, m.id, target);
-                let angry = warden::anger_level(m).is_angry();
+                // `WardenAi`'s stop condition asks `getAngerLevel()`.
+                let angry = warden::anger_level_in(m, cx.w).is_angry();
                 if can && alive && angry {
                     return true;
                 }

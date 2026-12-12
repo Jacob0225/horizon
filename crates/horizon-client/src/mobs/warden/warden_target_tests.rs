@@ -159,6 +159,8 @@ fn an_allied_vibration_is_not_heard() {
 /// stored attack target `canTargetEntity` refuses - here an invulnerable
 /// zombie - reads as `None`, and the failed read leaves the memory slot
 /// untouched (only `StopAttackingIfTargetInvalid` erases it).
+/// `getAngerLevel` asks that validated target, so it falls back to the
+/// highest anger rather than the refused target's own.
 #[test]
 #[ignore = "daily"]
 fn an_invulnerable_stored_target_reads_as_none_and_the_slot_survives() {
@@ -183,6 +185,23 @@ fn an_invulnerable_stored_target_reads_as_none_and_the_slot_survives() {
             "the refused read keeps the stored target"
         );
         assert!(warden_brain::mem(&mut m).attack_target.present());
+        // The refused target carries little anger; another suspect carries
+        // enough to be angry. `getAngerLevel` reads the validated target,
+        // so it falls back to that highest anger, keeping the slot intact.
+        let anger = m.extra.warden.as_mut().unwrap();
+        anger.anger.increase(Who::Mob(2), 10);
+        anger.anger.increase(Who::Mob(3), 90);
+        assert_eq!(
+            anger_level(&m),
+            AngerLevel::Calm,
+            "the raw stored target's own anger"
+        );
+        assert_eq!(
+            anger_level_in(&m, w),
+            AngerLevel::Angry,
+            "the highest anger, the validated target being none"
+        );
+        assert_eq!(brain_target(&m), Some(Who::Mob(2)));
     });
     assert!(ran, "vanilla data is missing");
 }

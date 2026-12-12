@@ -761,19 +761,6 @@ pub fn brain_target(mob: &Mob) -> Option<Option<Who>> {
     })
 }
 
-/// [`brain_target`] through the species' validated `getTarget` where the
-/// view can answer it: the warden's stored target filtered by
-/// `warden::valid_brain_target` (`Warden.getTargetFromBrain`). Every other
-/// species reads back [`brain_target`] unchanged. The outer `None` keeps
-/// the species meaning of [`brain_target`]; a refused stored target reads
-/// as `Some(None)` and never clears the memory.
-pub fn brain_target_validated(mob: &Mob, w: &MobWorld) -> Option<Option<Who>> {
-    match mob.species() {
-        Species::Warden => Some(super::warden::valid_brain_target(mob, w)),
-        _ => brain_target(mob),
-    }
-}
-
 /// Whether `Brain.setMemory(ATTACK_TARGET, ...)` reaches what the mob's
 /// brain acts on (arismoko/horizon#934): every species [`brain_target`] reads but the frog,
 /// whose target belongs to its running tongue attack.
@@ -2382,7 +2369,7 @@ pub(super) fn play_ambient(m: &mut Mob, w: &MobWorld, events: &mut Vec<MobEvent>
     }
     let sound = match m.species() {
         // Warden.getAmbientSound: by anger, silent while roaring or digging.
-        Species::Warden => match super::warden::ambient_sound(m) {
+        Species::Warden => match super::warden::ambient_sound(m, w) {
             Some(sound) => sound,
             None => return,
         },

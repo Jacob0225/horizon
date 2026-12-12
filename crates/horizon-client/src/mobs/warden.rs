@@ -488,7 +488,7 @@ pub(super) fn increase_anger(
         warden_brain::mem(m).attack_target.set_opt(target);
     }
     if play_sound && pose(m) != Pose::Roaring {
-        let level = anger_level(m);
+        let level = anger_level_in(m, w);
         let pitch = voice_pitch(m);
         sound(m, level.listening_sound(), 10.0, pitch, events);
     }
@@ -496,7 +496,7 @@ pub(super) fn increase_anger(
 /// `Warden.getEntityAngryAt`.
 pub(super) fn entity_angry_at(m: &Mob, w: &MobWorld) -> Option<Who> {
     let st = m.extra.warden.as_ref()?;
-    if anger_level(m).is_angry() {
+    if anger_level_in(m, w).is_angry() {
         st.anger.active_entity(|e| can_target(w, m.id, e))
     } else {
         None
@@ -506,6 +506,17 @@ pub(super) fn entity_angry_at(m: &Mob, w: &MobWorld) -> Option<Who> {
 pub fn anger_level(m: &Mob) -> AngerLevel {
     m.extra.warden.as_ref().map_or(AngerLevel::Calm, |s| {
         AngerLevel::by_anger(s.anger.active_anger(s.target()))
+    })
+}
+
+/// `Warden.getAngerLevel` where the world can answer validity:
+/// `getActiveAnger(getTarget())` takes the validated target, so a stored
+/// target `canTargetEntity` refuses falls back to the highest anger
+/// (`active_anger(None)`) instead of its own. [`anger_level`] stays for
+/// readers with no world view (the control-socket description).
+pub fn anger_level_in(m: &Mob, w: &MobWorld) -> AngerLevel {
+    m.extra.warden.as_ref().map_or(AngerLevel::Calm, |s| {
+        AngerLevel::by_anger(s.anger.active_anger(valid_brain_target(m, w)))
     })
 }
 
@@ -779,7 +790,7 @@ fn receive_vibration(m: &mut Mob, w: &MobWorld, info: Info, events: &mut Vec<Mob
             events,
         );
     }
-    if !anger_level(m).is_angry() {
+    if !anger_level_in(m, w).is_angry() {
         let active = m
             .extra
             .warden
@@ -1059,11 +1070,11 @@ pub fn heart_beat_delay(client_anger: i32) -> i32 {
     40 - (anger.clamp(0.0, 1.0) * 30.0).floor() as i32
 }
 /// `Warden.getAmbientSound`: none while roaring, digging or emerging.
-pub fn ambient_sound(m: &Mob) -> Option<&'static str> {
+pub fn ambient_sound(m: &Mob, w: &MobWorld) -> Option<&'static str> {
     if pose(m) == Pose::Roaring || digging_or_emerging(m) {
         None
     } else {
-        Some(anger_level(m).ambient_sound())
+        Some(anger_level_in(m, w).ambient_sound())
     }
 }
 /// `getTendrilAnimation` / `getHeartAnimation` at the partial tick.
