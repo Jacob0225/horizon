@@ -48,7 +48,7 @@ fn named_stack() -> ItemStack {
 
 /// Hang one painting on the wall at 4 200 4, then switch to survival with
 /// nothing dropped yet.
-fn hang(game: &mut Game<'static>, stack: &ItemStack) {
+fn hang(game: &mut Game<'_>, stack: &ItemStack) {
     game.paintings.clear();
     game.dropped.clear();
     game.creative = true;
@@ -57,7 +57,7 @@ fn hang(game: &mut Game<'static>, stack: &ItemStack) {
     game.creative = false;
 }
 
-fn dropped_name(game: &Game<'static>) -> Option<String> {
+fn dropped_name(game: &Game<'_>) -> Option<String> {
     assert_eq!(game.dropped.len(), 1, "the painting drops one item");
     assert_eq!(&*game.dropped[0].stack.item, "minecraft:painting");
     game.dropped[0].stack.custom_name()

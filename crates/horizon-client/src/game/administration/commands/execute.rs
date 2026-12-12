@@ -1854,8 +1854,7 @@ mod score_condition_tests {
     #[ignore = "daily"]
     fn an_unknown_source_objective_fails_a_terminal_condition() {
         let mut resources = None;
-        let mut resources = None;
-        let mut game = game(&mut resources, &mut resources);
+        let mut game = game(&mut resources);
         assert!(game.run_command("scoreboard objectives add a dummy"));
         for sign in ["if", "unless"] {
             let (ok, said) = say(
@@ -1877,8 +1876,7 @@ mod score_condition_tests {
     #[ignore = "daily"]
     fn an_unknown_source_objective_drops_a_forked_condition_silently() {
         let mut resources = None;
-        let mut resources = None;
-        let mut game = game(&mut resources, &mut resources);
+        let mut game = game(&mut resources);
         assert!(game.run_command("scoreboard objectives add a dummy"));
         for sign in ["if", "unless"] {
             let (ok, said) = say(
