@@ -7097,14 +7097,29 @@ impl Game<'_> {
             .items()
             .get(&item)
             .is_some_and(|i| i.max_damage > 0);
-        // Wolf.mobInteract: the owner's #wolf_collar_dyes item only ever dyes the
-        // collar; one of the colour the collar already has does nothing.
+        // Wolf/Cat.mobInteract: an owner's #wolf_collar_dyes /
+        // #cat_collar_dyes item only ever dyes the collar; one of the colour
+        // the collar already has (or with no dye component) does nothing.
         let wolf_collar_dye = self
             .res
             .items()
             .item_tags
             .get("minecraft:wolf_collar_dyes")
             .is_some_and(|t| t.contains(&*item));
+        let cat_collar_dye = self
+            .res
+            .items()
+            .item_tags
+            .get("minecraft:cat_collar_dyes")
+            .is_some_and(|t| t.contains(&*item));
+        // The colour comes from the held stack's effective `minecraft:dye`
+        // component, not from the item id: a patch wins, a removal means none.
+        let collar_dye_color = held.as_ref().and_then(|h| {
+            horizon_client::mobs::sheep_dye::dye_color(
+                h,
+                self.res.items().get(&item).and_then(|i| i.dye.as_deref()),
+            )
+        });
         let parrot_poisonous = self
             .res
             .items()
@@ -7149,6 +7164,19 @@ impl Game<'_> {
         let mob = (m.id, super::native_hooks::mob_kind(m));
         // `Sheep.shear` adds a spread on top of the ItemEntity's own motion.
         let mut wool = false;
+        // A collar-dye item of the collar's own colour (or with no dye
+        // component) falls through the heal, armour and sit branches below
+        // without being consumed, exactly as vanilla's dye branch passes to
+        // `super.mobInteract`; a different colour dyes instead.
+        let collar_dye_tagged = match species {
+            Species::Wolf => wolf_collar_dye,
+            Species::Cat => cat_collar_dye,
+            _ => false,
+        };
+        let collar_dye_blocked = collar_dye_tagged
+            && m.extra.tame
+            && m.extra.owner == Some(acting)
+            && collar_dye_color.is_none_or(|c| c == m.extra.color);
         let is_food = m.kind.food.contains(&item);
         let baby_turtle = species == Species::Turtle && m.is_baby();
         // MushroomCow.getEffectsFromItemStack: the item's block supplies them.
@@ -7257,7 +7285,12 @@ impl Game<'_> {
             }
             // Wolf.mobInteract: heal, dye the collar or sit/stand when tame;
             // a bone tames a wild one a third of the time.
-            Species::Wolf if m.extra.tame && is_food && m.health < m.attrs.max_health => {
+            Species::Wolf
+                if m.extra.tame
+                    && is_food
+                    && m.health < m.attrs.max_health
+                    && !collar_dye_blocked =>
+            {
                 let heal = self
                     .res
                     .items()
@@ -7275,7 +7308,8 @@ impl Game<'_> {
                     && m.extra.tame
                     && m.extra.owner == Some(acting)
                     && m.extra.body_id().is_none()
-                    && !m.is_baby() =>
+                    && !m.is_baby()
+                    && !collar_dye_blocked =>
             {
                 let mut body = ItemStack::new(item.as_str(), 1);
                 body.damage = held_damage.max(0) as u32;
@@ -7297,7 +7331,8 @@ impl Game<'_> {
                     && m.extra.owner == Some(acting)
                     && m.extra.sitting
                     && m.extra.body_id().is_some()
-                    && m.extra.body_damage() > 0 =>
+                    && m.extra.body_damage() > 0
+                    && !collar_dye_blocked =>
             {
                 m.extra.set_body_damage(
                     m.extra.body_damage()
@@ -7309,25 +7344,10 @@ impl Game<'_> {
             Species::Wolf
                 if m.extra.tame
                     && m.extra.owner == Some(acting)
-                    && item.ends_with("_dye")
-                    && horizon_client::mobs::render::DYE_NAMES
-                        .iter()
-                        .position(|d| {
-                            item.trim_start_matches("minecraft:")
-                                .trim_end_matches("_dye")
-                                == *d
-                        })
-                        .is_some_and(|c| c as u8 != m.extra.color) =>
+                    && wolf_collar_dye
+                    && collar_dye_color.is_some_and(|c| c != m.extra.color) =>
             {
-                let name = item
-                    .trim_start_matches("minecraft:")
-                    .trim_end_matches("_dye");
-                if let Some(c) = horizon_client::mobs::render::DYE_NAMES
-                    .iter()
-                    .position(|d| *d == name)
-                {
-                    m.extra.color = c as u8;
-                }
+                m.extra.color = collar_dye_color.expect("the guard checked");
                 consume = true;
             }
             // Wolf.mobInteract: Animal.mobInteract first breeds an adult or
@@ -7336,7 +7356,7 @@ impl Game<'_> {
             Species::Wolf
                 if m.extra.tame
                     && m.extra.owner == Some(acting)
-                    && !wolf_collar_dye
+                    && !collar_dye_blocked
                     && !(is_food && takes_food(m)) =>
             {
                 m.extra.sitting = !m.extra.sitting;
@@ -7383,25 +7403,10 @@ impl Game<'_> {
             Species::Cat
                 if m.extra.tame
                     && m.extra.owner == Some(acting)
-                    && item.ends_with("_dye")
-                    && horizon_client::mobs::render::DYE_NAMES
-                        .iter()
-                        .position(|d| {
-                            item.trim_start_matches("minecraft:")
-                                .trim_end_matches("_dye")
-                                == *d
-                        })
-                        .is_some_and(|c| c as u8 != m.extra.color) =>
+                    && cat_collar_dye
+                    && collar_dye_color.is_some_and(|c| c != m.extra.color) =>
             {
-                let name = item
-                    .trim_start_matches("minecraft:")
-                    .trim_end_matches("_dye");
-                if let Some(c) = horizon_client::mobs::render::DYE_NAMES
-                    .iter()
-                    .position(|d| *d == name)
-                {
-                    m.extra.color = c as u8;
-                }
+                m.extra.color = collar_dye_color.expect("the guard checked");
                 m.persistent = true;
                 consume = true;
             }
@@ -7409,7 +7414,8 @@ impl Game<'_> {
                 if m.extra.tame
                     && m.extra.owner == Some(acting)
                     && is_food
-                    && m.health < m.attrs.max_health =>
+                    && m.health < m.attrs.max_health
+                    && !collar_dye_blocked =>
             {
                 let heal = self
                     .res
@@ -7426,7 +7432,10 @@ impl Game<'_> {
             // grows a baby with the food; only when it did not does the owner
             // make the pet sit or stand.
             Species::Cat
-                if m.extra.tame && m.extra.owner == Some(acting) && !(is_food && takes_food(m)) =>
+                if m.extra.tame
+                    && m.extra.owner == Some(acting)
+                    && !collar_dye_blocked
+                    && !(is_food && takes_food(m)) =>
             {
                 m.extra.sitting = !m.extra.sitting;
                 self.world.modified.insert((
