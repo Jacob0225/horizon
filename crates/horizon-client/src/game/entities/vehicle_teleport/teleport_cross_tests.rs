@@ -1,6 +1,6 @@
 //! `/tp` of hanging entities (`BlockAttachedEntity.setPos`) and of any entity
 //! kind into another dimension (`Entity.teleportCrossDimension`).
-use crate::game::{Audio, Dim, Game, Options, Progress, Settings, execution_role, load_resources};
+use crate::game::{Dim, Game};
 use horizon_client::chunk::Chunk;
 use horizon_core::position::ChunkPos;
 use std::sync::Arc;

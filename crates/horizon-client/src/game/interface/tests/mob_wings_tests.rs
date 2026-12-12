@@ -4,9 +4,6 @@
 //! `VillagerRenderer` has no `WingsLayer`, so a villager draws none.
 //! Prepared resources only.
 use super::Game;
-use crate::game::{
-    Audio, Options, Progress, Settings, execution_role::ExecutionRole, load_resources,
-};
 use horizon_client::{
     items::ItemStack,
     mobs::{Mob, render::ARMOR_GLINT},

@@ -1,7 +1,7 @@
 //! `BowItem.releaseUsing` through `ProjectileWeaponItem.draw` and `shoot`: the
 //! bow's enchantment components decide the arrows it fires, and the ammunition
 //! is whatever `#minecraft:arrows` lists.
-use crate::game::{Audio, Game, Options, Progress, Settings, load_resources};
+use crate::game::Game;
 use horizon_client::items::ItemStack;
 
 /// A game on the prepared resources with a creative player (as `crossbow.rs`).

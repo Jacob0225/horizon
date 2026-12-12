@@ -3,8 +3,7 @@
 //! player as its source, at the mob. The offspring is `getBreedOffspring(level, this)`,
 //! so a mooshroom's 1-in-1024 colour flip is rolled with the parent as its own mate.
 use crate::game::{
-    Audio, Game, InteractTarget, Options, Progress, Screen, Settings, execution_role,
-    load_resources,
+    Game, InteractTarget, Screen,
 };
 use horizon_client::chunk::Chunk;
 use horizon_client::items::ItemStack;

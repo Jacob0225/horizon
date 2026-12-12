@@ -102,7 +102,6 @@ impl Game<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::{Audio, Options, Progress, Settings, load_resources};
     use horizon_client::chunk::Chunk;
     use horizon_client::mobs::Mob;
     use horizon_core::geometry::Vec3;

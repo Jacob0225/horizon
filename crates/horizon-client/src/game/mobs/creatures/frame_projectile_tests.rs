@@ -1,6 +1,6 @@
 //! A projectile that strikes an item frame hurts it (#11383): `ItemFrame.hurtServer`
 //! gives the item up, an empty frame breaks, and a fixed one refuses the hit.
-use crate::game::{Audio, Game, Options, Progress, Settings, execution_role, load_resources};
+use crate::game::Game;
 use horizon_client::chunk::Chunk;
 use horizon_core::position::ChunkPos;
 use std::sync::Arc;

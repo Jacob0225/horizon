@@ -5,7 +5,7 @@
 //! `SignBlock.otherPlayerIsEditingSign`, `SignBlockEntity.tick` and
 //! `SignBlockEntity.updateSignText`.
 use super::*;
-use crate::game::{Audio, Options, Progress, Settings, lan::LanHost, load_resources};
+use crate::game::lan::LanHost;
 use horizon_client::{
     chunk::Chunk,
     items::ItemStack,

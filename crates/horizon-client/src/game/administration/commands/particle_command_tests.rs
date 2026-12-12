@@ -7,17 +7,10 @@
 //! The options are also decoded before anything is made, and the success line names the
 //! type's registry key (`ParticleArgument.readParticle`, `ParticleCommand.sendParticles`).
 use super::*;
-use crate::game::{
-    execution_role,
-    launch_options::Options,
-    resource_load::{Progress, load_resources},
-};
 use horizon_client::{
-    audio::Audio,
     chunk::Chunk,
     motion::PlayerMotion,
     particles::{ParticleLevel, ParticleOptions, ParticleType},
-    settings::Settings,
 };
 use horizon_core::geometry::Vec3;
 use mod_api::client::particles::PositionSource;

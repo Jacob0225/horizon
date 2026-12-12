@@ -5,9 +5,6 @@
 //! shelf's own block: two shelves at different places and facings draw different
 //! needles, where with no owner both drew the same one.
 use super::*;
-use crate::game::{
-    Audio, Options, Progress, Settings, execution_role::ExecutionRole, load_resources,
-};
 use horizon_client::{
     chunk::Chunk,
     containers::{BlockEntity, Shelf},

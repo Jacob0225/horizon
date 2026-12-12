@@ -3,11 +3,7 @@
 //! the level), and each FAIL ends `Minecraft.startUseItem`'s click before the
 //! off hand's turn.
 
-use crate::game::{
-    Audio, Game, Hit, Options, Progress, Settings, execution_role::ExecutionRole, load_resources,
-    native_machines::tests::server_game,
-};
-use horizon_assets::resource_source::{ResourceRoot, ResourceSource};
+use crate::game::{Game, Hit, native_machines::tests::server_game};
 use horizon_client::chunk::Chunk;
 use horizon_client::entities::ItemEntity;
 use horizon_client::first_person::Hand;

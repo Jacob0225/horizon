@@ -6,7 +6,6 @@
 //! another player, but never a spectator (`!isSpectator()`).
 //! `Rabbit.canSpawnSprintParticle` is false whatever its flag.
 use super::*;
-use crate::game::{Audio, Options, Progress, Settings, execution_role, load_resources};
 use horizon_client::chunk::Chunk;
 use horizon_client::mobs::Mob;
 use horizon_client::motion::PlayerMotion;
