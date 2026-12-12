@@ -68,7 +68,8 @@ class IgnoredTestsHomeTest(unittest.TestCase):
                 self.assertTrue(Path(environments[0]["HORIZON_HOME"]).is_dir())
                 # A caller's explicit stack still wins over the game_env default.
                 os.environ["RUST_MIN_STACK"] = "33554432"
-                self.assertEqual(ignored_tests.run_one_process_each("HORIZON_FAKE_NEEDS"), 0)
+                with patch.object(ignored_tests.subprocess, "Popen", FakeProcess):
+                    self.assertEqual(ignored_tests.run_one_process_each("HORIZON_FAKE_NEEDS"), 0)
             self.assertEqual(environments[1]["RUST_MIN_STACK"], "33554432")
 
 
