@@ -1089,7 +1089,57 @@ thread_local! {
     static SHARE_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// Native extension point for the local creative-flight vertical velocity,
+/// before ordinary travel and collision resolution. Returns the vanilla value
+/// unless replaced by a native mod. Implementations must be replay-safe.
+#[horizon_mod_api_macros::replaceable]
+pub fn local_flight_vertical_velocity(player: &PlayerMotion, jumping: bool, vanilla: f64) -> f64 {
+    let _ = (player, jumping);
+    vanilla
+}
+
+/// Native extension point for remaining in authorized creative flight on
+/// ground contact. Explicit flight toggles and spectator handling are separate.
+#[horizon_mod_api_macros::replaceable]
+pub fn local_flight_keep_on_ground(player: &PlayerMotion) -> bool {
+    let _ = player;
+    false
+}
+
+/// Native extension point for the collision step height during local flight.
+#[horizon_mod_api_macros::replaceable]
+pub fn local_flight_step_height(player: &PlayerMotion, vanilla: f32) -> f32 {
+    let _ = player;
+    vanilla
+}
+
+/// Native extension point for a local creative-flight SELF move. Its output
+/// still goes through the normal move gate and block/entity collisions.
+#[horizon_mod_api_macros::replaceable]
+pub fn local_flight_displacement(player: &PlayerMotion, vanilla: Vec3) -> Vec3 {
+    let _ = player;
+    vanilla
+}
+
 impl MotionWorld<'_, '_, '_> {
+    fn local_creative_flight_policy(&self) -> bool {
+        self.loop_context.side() == horizon_world::native_load_context::LoopSide::Client
+            && self.player.may_fly
+            && self.player.flying
+            && !self.player.spectator
+    }
+
+    fn collision_step_height(&mut self) -> Result<f32> {
+        let vanilla = self.player.attribute("minecraft:step_height")? as f32;
+        if self.local_creative_flight_policy() {
+            let step = local_flight_step_height(self.player, vanilla);
+            if (0.0..=4.0).contains(&step) {
+                return Ok(step);
+            }
+        }
+        Ok(vanilla)
+    }
+
     fn context(&self) -> CollisionContext<'static> {
         CollisionContext::for_entity(
             CollisionEntity {
@@ -1257,6 +1307,13 @@ impl MotionWorld<'_, '_, '_> {
             if ya != 0 {
                 self.player.velocity.y += f64::from(ya as f32 * self.player.flying_speed * 3.0);
             }
+            if self.local_creative_flight_policy() {
+                let y =
+                    local_flight_vertical_velocity(self.player, jumping, self.player.velocity.y);
+                if (-4.0..=4.0).contains(&y) {
+                    self.player.velocity.y = y;
+                }
+            }
         }
         // LocalPlayer.aiStep: a player inside a block is nudged out of it.
         let [x, z] = std::mem::take(&mut self.player.nudge);
@@ -1281,7 +1338,11 @@ impl MotionWorld<'_, '_, '_> {
         }
         if self.player.flying {
             self.player.fall_distance = 0.0;
-            if self.player.ground.on_ground && !self.player.spectator {
+            if self.player.ground.on_ground
+                && !self.player.spectator
+                && !(self.local_creative_flight_policy()
+                    && local_flight_keep_on_ground(self.player))
+            {
                 self.player.flying = false;
             }
         }
@@ -2727,6 +2788,19 @@ impl MotionWorld<'_, '_, '_> {
     /// horizontal displacement. The gate is this invocation's (arismoko/horizon#2414), armed
     /// here before the move's own handling, no-physics included.
     pub fn move_self(&mut self, gate: &mut MoveGate, movement: Vec3) -> Result<()> {
+        let movement = if self.local_creative_flight_policy() {
+            let edited = local_flight_displacement(self.player, movement);
+            if [edited.x, edited.y, edited.z]
+                .into_iter()
+                .all(|axis| (-4.0..=4.0).contains(&axis))
+            {
+                edited
+            } else {
+                movement
+            }
+        } else {
+            movement
+        };
         crate::move_gate::arm(
             gate,
             self.loop_context,
@@ -2828,7 +2902,7 @@ impl MovementBlockProvider for MotionWorld<'_, '_, '_> {
 impl EdgeBackoffWorld for MotionWorld<'_, '_, '_> {
     type Error = Box<dyn std::error::Error>;
     fn max_up_step(&mut self) -> Result<f32> {
-        Ok(self.player.attribute("minecraft:step_height")? as f32)
+        self.collision_step_height()
     }
     fn staying_on_ground_surface(&mut self) -> Result<bool> {
         let mut staying = self.player.shift_key_down;
@@ -2916,7 +2990,7 @@ impl EntityMoveWorld for MotionWorld<'_, '_, '_> {
         backed
     }
     fn collide(&mut self, movement: Vec3) -> Result<Vec3> {
-        let max_step = self.player.attribute("minecraft:step_height")? as f32;
+        let max_step = self.collision_step_height()?;
         let bounds = self.player.bounds();
         if let Some(reads) = &mut self.player.collision_reads {
             // What `resolve_world_movement` scans at most: the sweep, and a step's raised box.
