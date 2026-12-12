@@ -36,7 +36,7 @@ impl OwnProfile {
 /// only the fields the lookup reads so it can be passed alongside the menu
 /// while the menu itself is mutably borrowed. A player no longer listed
 /// resolves to `None`; the menu then stands by its frozen member values.
-pub(super) struct SpectatorLive<'a> {
+pub(in crate::game) struct SpectatorLive<'a> {
     remote: Option<&'a Remote>,
     downloads: &'a std::cell::RefCell<horizon_client::skins::Downloader>,
     slots: &'a horizon_client::skins::SkinSlots,
