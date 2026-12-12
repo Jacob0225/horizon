@@ -1428,7 +1428,8 @@ mod tests {
                 (FailAt::Setup, "injected worker setup failure"),
                 (FailAt::Turn, "injected mob turn failure"),
             ] {
-                let mut game = super::super::super::native_machines::tests::server_game();
+                let mut resources = None;
+                let mut game = super::super::super::native_machines::tests::server_game(&mut resources);
                 for x in [0.5, 1.5, 2.5] {
                     game.spawn_mob("minecraft:cow", [x, 65.0, 0.5], true, SpawnSite::Plain)
                         .unwrap();
@@ -1510,7 +1511,8 @@ mod tests {
     #[ignore = "needs the upstream-parallel-mobs feature and prepared resources"]
     fn verification_detects_snapshot_and_gaussian_only_differences() {
         use horizon_core::random::RandomSource;
-        let mut game = super::super::super::native_machines::tests::server_game();
+        let mut resources = None;
+        let mut game = super::super::super::native_machines::tests::server_game(&mut resources);
         game.spawn_mob("minecraft:cow", [0.5, 65.0, 0.5], true, SpawnSite::Plain)
             .unwrap();
         let mobs = game.mobs.to_vec();
@@ -1666,7 +1668,8 @@ mod tests {
     #[test]
     #[ignore = "needs the upstream-parallel-mobs feature and prepared resources"]
     fn actual_reaches_cover_links_villages_and_bounded_moves() {
-        let mut game = super::super::super::native_machines::tests::server_game();
+        let mut resources = None;
+        let mut game = super::super::super::native_machines::tests::server_game(&mut resources);
         game.spawn_mob("minecraft:cow", [0.5, 65.0, 0.5], true, SpawnSite::Plain)
             .unwrap();
         let kind = Arc::clone(&game.mobs[0].kind);
@@ -1832,7 +1835,8 @@ mod tests {
     #[test]
     #[ignore = "needs the upstream-parallel-mobs feature and prepared resources"]
     fn foreign_lookup_observes_serial_visibility_and_unwind() {
-        let mut game = super::super::super::native_machines::tests::server_game();
+        let mut resources = None;
+        let mut game = super::super::super::native_machines::tests::server_game(&mut resources);
         game.spawn_mob("minecraft:cow", [0.5, 65.0, 0.5], true, SpawnSite::Plain)
             .unwrap();
         let template = game.mobs[0].seen(None, game.items());
@@ -1903,7 +1907,8 @@ mod tests {
     #[test]
     #[ignore = "needs the upstream-parallel-mobs feature and prepared resources"]
     fn moved_riders_use_loaded_and_ticking_state_at_their_turn() {
-        let mut game = super::super::super::native_machines::tests::server_game();
+        let mut resources = None;
+        let mut game = super::super::super::native_machines::tests::server_game(&mut resources);
         game.spawn_mob("minecraft:cow", [0.5, 65.0, 0.5], true, SpawnSite::Plain)
             .unwrap();
         let kind = Arc::clone(&game.mobs[0].kind);
@@ -2028,8 +2033,8 @@ mod tests {
         assert_eq!(why(&lopsided, 2), (Some(Verdict::OneIsland), (500, 2, 400)));
     }
 
-    fn separated_herds_game() -> Game<'static> {
-        let mut game = super::super::super::native_machines::tests::server_game();
+    fn separated_herds_game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+        let mut game = super::super::super::native_machines::tests::server_game(resources);
         game.build_registries();
         game.set_allow_commands(true);
         let feet = Vec3::new(104.5, 65.0, 8.5);
@@ -2087,7 +2092,8 @@ mod tests {
             }
         }
         let _reset = Reset;
-        let mut game = separated_herds_game();
+        let mut resources = None;
+        let mut game = separated_herds_game(&mut resources);
         let (mobs, random, died) = (
             game.mobs.clone(),
             game.world.random.clone(),
@@ -2258,7 +2264,8 @@ mod tests {
     #[test]
     #[ignore = "needs the upstream-parallel-mobs feature and prepared resources"]
     fn a_pet_teleports_to_its_owner_while_a_far_herd_ticks_apart() {
-        let mut game = separated_herds_game();
+        let mut resources = None;
+        let mut game = separated_herds_game(&mut resources);
         // Keep the neighbors in place while pets cross the 96-block gap.
         for m in &mut game.mobs {
             m.no_ai = true;
@@ -2307,7 +2314,8 @@ mod tests {
         }
         let _reset = Reset;
         horizon_client::parallel::OWN_RANDOM_TEST.store(true, std::sync::atomic::Ordering::Relaxed);
-        let mut game = separated_herds_game();
+        let mut resources = None;
+        let mut game = separated_herds_game(&mut resources);
         for k in 0..12 {
             let x = 4.0 + f64::from(k % 6) * 2.0;
             let z = 14.0 + f64::from(k / 6) * 2.0;
@@ -2329,7 +2337,8 @@ mod tests {
         }
         let _reset = Reset;
         super::super::mob_group::OWN_RANDOM.with(|o| o.set(own));
-        let mut game = separated_herds_game();
+        let mut resources = None;
+        let mut game = separated_herds_game(&mut resources);
         for k in 0..4 {
             let x = 100.0 + f64::from(k) * 2.0;
             assert!(game.run_command(&format!("summon cod {x:.1} 66 14.0")));
@@ -2367,7 +2376,8 @@ mod tests {
     #[test]
     #[ignore = "needs the upstream-parallel-mobs feature and prepared resources"]
     fn a_raid_shares_one_group_beside_a_herd() {
-        let mut game = separated_herds_game();
+        let mut resources = None;
+        let mut game = separated_herds_game(&mut resources);
         for x in [2.5, 194.5] {
             game.spawn_mob("minecraft:pillager", [x, 66.0, 2.5], true, SpawnSite::Plain)
                 .unwrap();
@@ -2386,7 +2396,8 @@ mod tests {
     #[test]
     #[ignore = "needs the upstream-parallel-mobs feature and prepared resources"]
     fn a_fox_eating_chorus_fruit_joins_the_herd_below() {
-        let mut game = separated_herds_game();
+        let mut resources = None;
+        let mut game = separated_herds_game(&mut resources);
         for m in &mut game.mobs {
             m.no_ai = true;
         }
@@ -2431,7 +2442,8 @@ mod tests {
     #[test]
     #[ignore = "needs the upstream-parallel-mobs feature and prepared resources"]
     fn a_fast_mob_joins_only_the_herds_its_bound_reaches() {
-        let mut game = separated_herds_game();
+        let mut resources = None;
+        let mut game = separated_herds_game(&mut resources);
         for m in &mut game.mobs {
             m.no_ai = true;
             m.position.y = 65.0;

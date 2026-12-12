@@ -15,38 +15,9 @@ fn root() -> std::path::PathBuf {
         .expect("set HORIZON_TEST_RESOURCES to prepared resources")
 }
 
-fn game() -> Game<'static> {
+fn game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
     let root = root();
-    let settings = Settings::default();
-    let loaded = load_resources(
-        horizon_assets::resource_source::ResourceRoot::directory(root.clone()),
-        Vec::new(),
-        None,
-        &root,
-        &settings,
-        std::time::Instant::now(),
-        false,
-        crate::game::execution_role::ExecutionRole::IntegratedServer,
-        &Progress::new(),
-        &mut |_, _| unreachable!(),
-    )
-    .unwrap();
-    let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
-    options.resources = root.clone();
-    options.execution_role = execution_role::ExecutionRole::IntegratedServer;
-    let res: &'static _ = Box::leak(Box::new(loaded.resources));
-    let mut game = Game::new(
-        res,
-        loaded.pack,
-        loaded.gui.unwrap(),
-        options,
-        settings,
-        Audio::silent(&horizon_assets::resource_source::ResourceSource::directory(
-            root.to_path_buf(),
-        )),
-        None,
-    )
-    .unwrap();
+    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::IntegratedServer);
     game.build_registries();
     // The atlas the game bakes at startup: `mob_geometry` finds a body's texture in it.
     game.gui.atlas = horizon_client::hud::HudAtlas::build(
@@ -69,7 +40,7 @@ fn game() -> Game<'static> {
 /// Like [`game`], but loads resources with `ExecutionRole::Client` so block models
 /// (`model_catalog` and `layer_names`) are baked for `block_model_vertices` /
 /// `sulfur_cube_body_geometry`; `UiResources::load` builds `gui.atlas`.
-fn client_game() -> Game<'static> {
+fn client_game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
     let root = root();
     let settings = Settings::default();
     let loaded = load_resources(
@@ -88,7 +59,7 @@ fn client_game() -> Game<'static> {
     let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
     options.resources = root.clone();
     options.execution_role = execution_role::ExecutionRole::IntegratedServer;
-    let res: &'static _ = Box::leak(Box::new(loaded.resources));
+    let res = resources.insert(loaded.resources);
     let mut game = Game::new(
         res,
         loaded.pack,
@@ -123,7 +94,8 @@ fn client_game() -> Game<'static> {
 #[test]
 #[ignore = "daily"]
 fn a_spectator_sees_the_invisible_body() {
-    let mut game = game();
+    let mut resources = None;
+    let mut game = game(&mut resources);
     let types = MobTypes::load(&root()).unwrap();
     let kind = Arc::new(types.types["minecraft:pig"].clone());
     let mut pig = Mob::new(1, kind, Vec3::new(0.5, 64.0, 0.5), 0.0);
@@ -157,7 +129,8 @@ fn a_spectator_sees_the_invisible_body() {
 #[test]
 #[ignore = "daily"]
 fn an_invisible_sulfur_cube_keeps_its_contained_block() {
-    let mut game = client_game();
+    let mut resources = None;
+    let mut game = client_game(&mut resources);
     let types = MobTypes::load(&root()).unwrap();
     let kind = Arc::new(types.types["minecraft:sulfur_cube"].clone());
     let mut cube = Mob::new(1, kind, Vec3::new(0.5, 64.0, 0.5), 0.0);
@@ -245,7 +218,8 @@ fn an_invisible_sulfur_cube_keeps_its_contained_block() {
 #[test]
 #[ignore = "daily"]
 fn an_invisible_mob_keeps_its_armour_and_eyes() {
-    let mut game = client_game();
+    let mut resources = None;
+    let mut game = client_game(&mut resources);
     let types = MobTypes::load(&root()).unwrap();
     let camera = glam::DVec3::new(6.5, 65.0, 6.5);
     let mut drawn = |kind: &str, helmet: bool| {
@@ -295,7 +269,8 @@ fn an_invisible_mob_keeps_its_armour_and_eyes() {
 #[test]
 #[ignore = "daily"]
 fn a_spectator_holding_highlight_players_outlines_players() {
-    let mut game = game();
+    let mut resources = None;
+    let mut game = game(&mut resources);
     game.player = Some(
         horizon_client::motion::PlayerMotion::new(game.motion, Vec3::new(6.5, 64.0, 6.5)).unwrap(),
     );

@@ -44,7 +44,8 @@ fn admin_lines(lines: &[Value]) -> Vec<&Value> {
 pub(in crate::game) fn server_with_two_operators(
     dir: &std::path::Path,
 ) -> (Game<'static>, mpsc::Receiver<Out>, mpsc::Receiver<Out>) {
-    let mut game = crate::game::native_machines::tests::server_game();
+    let mut resources = None;
+    let mut game = crate::game::native_machines::tests::server_game(&mut resources);
     game.options.execution_role = ExecutionRole::DedicatedServer;
     game.world_root = dir.to_path_buf();
     game.save = Arc::new(horizon_client::save::SaveDir::new(

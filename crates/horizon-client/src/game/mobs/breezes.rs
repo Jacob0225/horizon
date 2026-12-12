@@ -112,41 +112,12 @@ mod tests {
     /// A game on the prepared resources with an empty chunk at (0, 0), the
     /// window's player (the camera the dust needs) and one breeze standing
     /// with its feet at `feet`.
-    fn game_with_breeze(feet: Vec3) -> Game<'static> {
+    fn game_with_breeze<'a>(feet: Vec3, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
         let root = std::path::PathBuf::from(
             std::env::var_os("HORIZON_TEST_RESOURCES")
                 .expect("set HORIZON_TEST_RESOURCES to prepared resources"),
         );
-        let settings = Settings::default();
-        let loaded = load_resources(
-            horizon_assets::resource_source::ResourceRoot::directory(root.clone()),
-            Vec::new(),
-            None,
-            &root,
-            &settings,
-            std::time::Instant::now(),
-            false,
-            crate::game::execution_role::ExecutionRole::Client,
-            &Progress::new(),
-            &mut |_, _| unreachable!(),
-        )
-        .unwrap();
-        let mut options = Options::parse(std::iter::empty()).unwrap().unwrap();
-        options.resources = root.clone();
-        options.execution_role = crate::game::execution_role::ExecutionRole::Client;
-        let res: &'static _ = Box::leak(Box::new(loaded.resources));
-        let mut game = Game::new(
-            res,
-            loaded.pack,
-            loaded.gui.unwrap(),
-            options,
-            settings,
-            Audio::silent(&horizon_assets::resource_source::ResourceSource::directory(
-                root.clone(),
-            )),
-            None,
-        )
-        .unwrap();
+        let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::Client);
         game.world
             .chunks
             .insert((0, 0), Arc::new(Chunk::empty(0, 0)));
@@ -169,7 +140,8 @@ mod tests {
     #[test]
     #[ignore = "daily"]
     fn the_dust_of_a_breeze_on_a_fence_keeps_the_client_level_random() {
-        let mut game = game_with_breeze(Vec3::new(8.5, 65.5, 8.5));
+        let mut resources = None;
+        let mut game = game_with_breeze(Vec3::new(8.5, 65.5, 8.5), &mut resources);
         let registry = &game.pack.assets.registry;
         let stone = registry.default_state("minecraft:stone").unwrap();
         let fence = registry.default_state("minecraft:oak_fence").unwrap();
@@ -203,7 +175,8 @@ mod tests {
     #[test]
     #[ignore = "daily"]
     fn the_dust_of_a_breeze_on_a_full_block_keeps_the_client_level_random() {
-        let mut game = game_with_breeze(Vec3::new(8.5, 64.0, 8.5));
+        let mut resources = None;
+        let mut game = game_with_breeze(Vec3::new(8.5, 64.0, 8.5), &mut resources);
         let stone = game
             .pack
             .assets
@@ -231,7 +204,8 @@ mod tests {
     #[test]
     #[ignore = "daily"]
     fn a_passenger_breeze_crumbles_nothing_but_its_jump_trail_still_draws() {
-        let mut game = game_with_breeze(Vec3::new(8.5, 64.0, 8.5));
+        let mut resources = None;
+        let mut game = game_with_breeze(Vec3::new(8.5, 64.0, 8.5), &mut resources);
         let stone = game
             .pack
             .assets
@@ -265,7 +239,8 @@ mod tests {
     #[test]
     #[ignore = "daily"]
     fn the_ground_of_a_breeze_is_the_fence_wall_or_gate_it_stands_on() {
-        let mut game = game_with_breeze(Vec3::new(8.5, 65.5, 8.5));
+        let mut resources = None;
+        let mut game = game_with_breeze(Vec3::new(8.5, 65.5, 8.5), &mut resources);
         let registry = &game.pack.assets.registry;
         let stone = registry.default_state("minecraft:stone").unwrap();
         game.world.set(8, 63, 8, stone).unwrap();
