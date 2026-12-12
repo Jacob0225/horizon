@@ -524,6 +524,8 @@ pub struct PlayerMotion {
     /// The entity the spin touched this tick (`doAutoAttackOnTouch`).
     pub spin_hit: Option<u32>,
     pub sprinting: bool,
+    /// Consecutive sprinting flight ticks, retained in prediction snapshots.
+    pub flight_sprint_ticks: u8,
     pub sprint_input: crate::sprint::SprintState,
     pub shift_key_down: bool,
     pub local_crouching: bool,
@@ -1239,6 +1241,12 @@ impl MotionWorld<'_, '_, '_> {
             .peaceful_regeneration(self.loop_context, self.scene.health_rules)?;
         // LocalPlayer.aiStep: double-tap jump toggles creative flight.
         let (was_jumping, toggled, jumped) = self.player.creative_flight_toggle(jumping, true);
+        self.player.flight_sprint_ticks =
+            if self.local_creative_flight_policy() && self.player.sprinting {
+                self.player.flight_sprint_ticks.saturating_add(1).min(10)
+            } else {
+                0
+            };
         if jumped {
             self.jump_from_ground()?;
         }
