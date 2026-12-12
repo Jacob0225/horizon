@@ -8,7 +8,11 @@ use horizon_client::chunk::Chunk;
 use horizon_core::position::ChunkPos;
 use std::sync::Arc;
 
-fn game_over<'a>(floor: &str, boots: &str, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn game_over<'a>(
+    floor: &str,
+    boots: &str,
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let mut game = server_game(resources);
     game.build_registries();
     game.set_allow_commands(true);

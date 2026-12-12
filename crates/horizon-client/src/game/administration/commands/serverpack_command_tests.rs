@@ -36,7 +36,9 @@ fn pack_packets(receiver: &mpsc::Receiver<Out>) -> Vec<Clientbound> {
 }
 
 /// A server with two guests on it (`conn` 2 and 7), as in the `/random` tests.
-fn server_with_guests<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> (Game<'a>, Vec<mpsc::Receiver<Out>>) {
+fn server_with_guests<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> (Game<'a>, Vec<mpsc::Receiver<Out>>) {
     let mut game = server_game(resources);
     // Vanilla registers /serverpack only in development builds
     // (`SharedConstants.DEBUG_DEV_COMMANDS`); run on that tree.

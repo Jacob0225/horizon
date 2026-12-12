@@ -14,7 +14,11 @@ use horizon_items::equipment::CHEST;
 
 fn client_game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
     let root = std::path::PathBuf::from(std::env::var_os("HORIZON_TEST_RESOURCES").unwrap());
-    crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::Client)
+    crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::Client,
+    )
 }
 
 /// A mob of `id` at the origin wearing `chest` in its chest slot.

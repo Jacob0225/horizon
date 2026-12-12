@@ -2159,9 +2159,15 @@ mod tests {
 
     /// A game on the prepared resources in `HORIZON_TEST_RESOURCES`, with no
     /// world opened and commands allowed.
-    fn prepared_game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+    fn prepared_game<'a>(
+        resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+    ) -> Game<'a> {
         let root = std::path::PathBuf::from(std::env::var_os("HORIZON_TEST_RESOURCES").unwrap());
-        let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::IntegratedServer);
+        let mut game = crate::game::game_tests::tests::loaded_game(
+            resources,
+            root.clone(),
+            crate::game::execution_role::ExecutionRole::IntegratedServer,
+        );
         game.build_registries();
         game.set_allow_commands(true);
         game

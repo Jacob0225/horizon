@@ -58,7 +58,9 @@ fn suggestions(receiver: &mpsc::Receiver<Out>) -> Vec<String> {
 }
 
 /// A server with two guests on it (`conn` 2 and 7).
-fn server_with_guests<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> (Game<'a>, Vec<mpsc::Receiver<Out>>) {
+fn server_with_guests<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> (Game<'a>, Vec<mpsc::Receiver<Out>>) {
     let mut game = server_game(resources);
     game.build_registries();
     game.set_allow_commands(true);

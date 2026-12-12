@@ -14,7 +14,10 @@ use winit::keyboard::KeyCode;
 
 /// A game whose selected hotbar slot holds a book and quill, its editor open,
 /// `text` typed on the page.
-fn editing<'a>(text: &str, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn editing<'a>(
+    text: &str,
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let mut game = server_game(resources);
     *game.held_mut() = Some(ItemStack::new("minecraft:writable_book", 1));
     let stack = game.held().expect("a book in hand").clone();

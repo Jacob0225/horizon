@@ -1429,7 +1429,8 @@ mod tests {
                 (FailAt::Turn, "injected mob turn failure"),
             ] {
                 let mut resources = None;
-                let mut game = super::super::super::native_machines::tests::server_game(&mut resources);
+                let mut game =
+                    super::super::super::native_machines::tests::server_game(&mut resources);
                 for x in [0.5, 1.5, 2.5] {
                     game.spawn_mob("minecraft:cow", [x, 65.0, 0.5], true, SpawnSite::Plain)
                         .unwrap();
@@ -2033,7 +2034,9 @@ mod tests {
         assert_eq!(why(&lopsided, 2), (Some(Verdict::OneIsland), (500, 2, 400)));
     }
 
-    fn separated_herds_game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+    fn separated_herds_game<'a>(
+        resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+    ) -> Game<'a> {
         let mut game = super::super::super::native_machines::tests::server_game(resources);
         game.build_registries();
         game.set_allow_commands(true);

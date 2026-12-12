@@ -2,9 +2,7 @@
 //! answers `SUCCESS_SERVER` for it, so `Mob.interact` posts `ENTITY_INTERACT` with the
 //! player as its source, at the mob. The offspring is `getBreedOffspring(level, this)`,
 //! so a mooshroom's 1-in-1024 colour flip is rolled with the parent as its own mate.
-use crate::game::{
-    Game, InteractTarget, Screen,
-};
+use crate::game::{Game, InteractTarget, Screen};
 use horizon_client::chunk::Chunk;
 use horizon_client::items::ItemStack;
 use horizon_client::mobs::{Mob, Species, Who};
@@ -19,7 +17,11 @@ fn game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -
         std::env::var_os("HORIZON_TEST_RESOURCES")
             .expect("set HORIZON_TEST_RESOURCES to prepared resources"),
     );
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::IntegratedServer);
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::IntegratedServer,
+    );
     game.build_registries();
     game.set_allow_commands(true);
     game.world

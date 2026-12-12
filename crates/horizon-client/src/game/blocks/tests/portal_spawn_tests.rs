@@ -15,7 +15,11 @@ fn game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -
         std::env::var_os("HORIZON_TEST_RESOURCES")
             .expect("set HORIZON_TEST_RESOURCES to prepared resources"),
     );
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::IntegratedServer);
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::IntegratedServer,
+    );
     game.player = Some(PlayerMotion::new(game.motion, Vec3::new(0.5, 64.0, 0.5)).unwrap());
     game.build_registries();
     game.set_allow_commands(true);

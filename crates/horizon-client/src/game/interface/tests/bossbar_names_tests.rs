@@ -12,11 +12,17 @@ use horizon_protocol::packets::configuration::ClientInformation;
 use std::sync::{Arc, atomic::AtomicI32, mpsc};
 
 /// A host game with a window player and two other online players.
-fn game_with_two_guests<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn game_with_two_guests<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let root = std::path::PathBuf::from(
         std::env::var_os("HORIZON_TEST_RESOURCES").expect("set HORIZON_TEST_RESOURCES"),
     );
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::IntegratedServer);
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::IntegratedServer,
+    );
     game.build_registries();
     game.set_allow_commands(true);
     game.player = Some(

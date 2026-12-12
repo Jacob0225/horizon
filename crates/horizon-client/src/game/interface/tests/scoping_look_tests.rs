@@ -8,7 +8,9 @@ use horizon_client::mouse::degrees_per_count;
 
 /// A server's game with a spyglass in hand and the use button held, so
 /// `Player.isScoping` is true, or `None` without prepared resources.
-fn scoping_game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Option<Game<'a>> {
+fn scoping_game<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Option<Game<'a>> {
     std::env::var_os("HORIZON_TEST_RESOURCES")?;
     let mut game = crate::game::native_machines::tests::server_game(resources);
     game.build_registries();

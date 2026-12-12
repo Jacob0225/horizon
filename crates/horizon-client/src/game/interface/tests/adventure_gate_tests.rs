@@ -10,7 +10,9 @@ use horizon_core::nbt::Tag;
 type Posted = (&'static str, [f64; 3], Option<Who>);
 
 /// A server's game with nobody playing, or `None` without prepared resources.
-fn game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Option<crate::game::Game<'a>> {
+fn game<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Option<crate::game::Game<'a>> {
     std::env::var_os("HORIZON_TEST_RESOURCES")?;
     let mut game = server_game(resources);
     game.build_registries();
@@ -63,7 +65,9 @@ fn click(game: &mut crate::game::Game<'_>, pos: [i32; 3]) -> (bool, Vec<Posted>)
 #[test]
 fn an_adventure_click_primes_tnt_only_with_a_can_break_that_names_it() {
     let mut resources = None;
-    let Some(mut game) = game(&mut resources) else { return };
+    let Some(mut game) = game(&mut resources) else {
+        return;
+    };
     assert!(
         game.ui
             .rules
@@ -119,7 +123,9 @@ fn an_adventure_click_primes_tnt_only_with_a_can_break_that_names_it() {
 #[test]
 fn an_adventure_placement_is_predicted_when_can_place_on_names_the_clicked_block() {
     let mut resources = None;
-    let Some(mut game) = game(&mut resources) else { return };
+    let Some(mut game) = game(&mut resources) else {
+        return;
+    };
     let pos = [2, 4, 2];
     let stone = game
         .pack

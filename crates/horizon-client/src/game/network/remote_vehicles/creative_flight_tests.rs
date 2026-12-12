@@ -72,7 +72,10 @@ fn guest(
 
 /// A server with a creative game-master picker (conn 1) and another player's
 /// avatar (conn 2) beside it, both in the Overworld.
-fn lan_game<'a>(name: &str, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> (Game<'a>, mpsc::Receiver<Out>) {
+fn lan_game<'a>(
+    name: &str,
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> (Game<'a>, mpsc::Receiver<Out>) {
     let mut game = crate::game::native_machines::tests::server_game(resources);
     game.build_registries();
     game.lan_host(

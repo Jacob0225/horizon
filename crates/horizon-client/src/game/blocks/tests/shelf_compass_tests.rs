@@ -43,7 +43,11 @@ fn drawing_game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resour
     let root = std::path::PathBuf::from(
         std::env::var_os("HORIZON_TEST_RESOURCES").expect("HORIZON_TEST_RESOURCES"),
     );
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::Client);
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::Client,
+    );
     game.world
         .chunks
         .insert((0, 0), std::sync::Arc::new(Chunk::empty(0, 0)));

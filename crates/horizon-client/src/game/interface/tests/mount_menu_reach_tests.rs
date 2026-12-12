@@ -18,7 +18,10 @@ const DONKEY: u32 = 7;
 
 /// A player at `(8.5, 64, 8.5)` with a tamed, chested donkey's menu open, its
 /// box `gap` blocks from the eyes along +x.
-fn game_with_open_donkey<'a>(gap: f64, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn game_with_open_donkey<'a>(
+    gap: f64,
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let mut game = crate::game::game_tests::tests::server_game(resources);
     game.player =
         Some(PlayerMotion::new(game.motion, Vec3::new(8.5, 64.0, 8.5)).expect("a player"));
@@ -86,7 +89,10 @@ fn a_mount_past_seven_blocks_closes_its_menu() {
 /// A tamed, chested donkey at `(8.5, 64, 8.5)` and a guest whose eyes are
 /// `gap` blocks east of its box (the box's east face is at 8.5 + its half
 /// width, and the eyes sit inside its height).
-fn guest_beside_a_donkey<'a>(gap: f64, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> (Game<'a>, Guest) {
+fn guest_beside_a_donkey<'a>(
+    gap: f64,
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> (Game<'a>, Guest) {
     let mut game = crate::game::game_tests::tests::server_game(resources);
     let kind = game
         .res

@@ -10,7 +10,9 @@ use std::sync::{Arc, atomic::AtomicI32, mpsc};
 
 /// A server with Bob (conn 2, beside the spawn) and Carol (conn 7, a hundred
 /// blocks away), each on its own connection.
-fn server_with_two_guests<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> (Game<'a>, [mpsc::Receiver<Out>; 2]) {
+fn server_with_two_guests<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> (Game<'a>, [mpsc::Receiver<Out>; 2]) {
     let mut game = server_game(resources);
     game.build_registries();
     game.set_allow_commands(true);

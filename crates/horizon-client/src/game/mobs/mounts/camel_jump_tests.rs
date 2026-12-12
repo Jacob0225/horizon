@@ -15,12 +15,18 @@ use std::sync::{Arc, atomic::AtomicI32, mpsc};
 const GUEST: &str = "CamelGuest";
 
 /// A host on a stone floor with one connected, placed guest (conn 2).
-pub(super) fn game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+pub(super) fn game<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let root = std::path::PathBuf::from(
         std::env::var_os("HORIZON_TEST_RESOURCES")
             .expect("set HORIZON_TEST_RESOURCES to prepared resources"),
     );
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::IntegratedServer);
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::IntegratedServer,
+    );
     game.native_lifecycle
         .begin_open(mod_api::Authority::IntegratedServer);
     game.build_registries();

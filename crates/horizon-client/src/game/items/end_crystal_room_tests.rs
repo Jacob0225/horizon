@@ -45,7 +45,10 @@ fn item_in_cell() -> ItemEntity {
 
 /// A server game with `block` at `POS`, an end crystal in the main hand and
 /// stone in the off hand, the click forced onto the block's top face.
-fn crystal_game<'a>(block: &str, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn crystal_game<'a>(
+    block: &str,
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let mut game = server_game(resources);
     game.options.dedicated = None;
     let state = game.pack.assets.registry.default_state(block).unwrap();
@@ -71,12 +74,19 @@ fn crystal_game<'a>(block: &str, resources: &'a mut Option<std::sync::Arc<crate:
 
 /// This window as a client of a server (`MultiPlayerGameMode`), with `block` at
 /// `POS` in its level, the crystal in the main hand and stone in the off hand.
-fn client_game<'a>(block: &str, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn client_game<'a>(
+    block: &str,
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let root = std::path::PathBuf::from(
         std::env::var_os("HORIZON_TEST_RESOURCES")
             .expect("set HORIZON_TEST_RESOURCES to prepared resources"),
     );
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::Client);
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::Client,
+    );
     game.reset_entity_residency();
     game.native_lifecycle
         .begin_open(mod_api::Authority::IntegratedServer);

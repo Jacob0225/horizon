@@ -22,7 +22,9 @@ const JUMP: &str = "minecraft:entity.horse.jump";
 /// tamed horse beside it. The horse is not silent: `Entity.playSound` plays
 /// nothing for a silent mob, so a silent horse would make no jump sound at
 /// all (`AbstractHorse.playJumpSound`).
-fn game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> (Game<'a>, mpsc::Receiver<Out>) {
+fn game<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> (Game<'a>, mpsc::Receiver<Out>) {
     let root = std::path::PathBuf::from(
         std::env::var_os("HORIZON_TEST_RESOURCES")
             .expect("set HORIZON_TEST_RESOURCES to prepared resources"),

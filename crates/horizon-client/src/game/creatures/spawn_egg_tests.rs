@@ -24,7 +24,9 @@ fn spawn(game: &mut Game<'_>, kind: &str) -> u32 {
 #[test]
 fn an_egg_child_takes_the_stacks_name_and_data() {
     let mut resources = None;
-    let Some(mut game) = game(&mut resources) else { return };
+    let Some(mut game) = game(&mut resources) else {
+        return;
+    };
     let parent = spawn(&mut game, "minecraft:pig");
     let index = game.mobs.iter().position(|m| m.id == parent).unwrap();
     let mut egg = ItemStack::new("minecraft:pig_spawn_egg", 1);
@@ -51,7 +53,9 @@ fn an_egg_child_takes_the_stacks_name_and_data() {
 #[test]
 fn a_block_egg_spawns_on_the_block_surface() {
     let mut resources = None;
-    let Some(mut game) = game(&mut resources) else { return };
+    let Some(mut game) = game(&mut resources) else {
+        return;
+    };
     let slab = game
         .pack
         .assets
@@ -100,7 +104,9 @@ fn a_block_egg_spawns_on_the_block_surface() {
 #[test]
 fn an_egg_born_zombie_rolls_can_pick_up_loot_from_the_parent() {
     let mut resources = None;
-    let Some(mut game) = game(&mut resources) else { return };
+    let Some(mut game) = game(&mut resources) else {
+        return;
+    };
     game.world.health_rules.difficulty = Difficulty::Hard;
     let parent = spawn(&mut game, "minecraft:zombie");
     let index = game.mobs.iter().position(|m| m.id == parent).unwrap();

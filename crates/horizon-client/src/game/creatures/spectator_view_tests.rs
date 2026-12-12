@@ -17,7 +17,11 @@ fn root() -> std::path::PathBuf {
 
 fn game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
     let root = root();
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::IntegratedServer);
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::IntegratedServer,
+    );
     game.build_registries();
     // The atlas the game bakes at startup: `mob_geometry` finds a body's texture in it.
     game.gui.atlas = horizon_client::hud::HudAtlas::build(

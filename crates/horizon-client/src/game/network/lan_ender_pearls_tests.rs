@@ -15,7 +15,9 @@ use std::sync::{Arc, atomic::AtomicI32, mpsc};
 const OWNER: [i32; 4] = [0, 0, 0, 1];
 
 /// A server with one placed guest, connection 1 and UUID 1, in the Overworld.
-fn server_with_guest<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn server_with_guest<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let mut game = crate::game::native_machines::tests::server_game(resources);
     game.lan_host(
         LanSettings {

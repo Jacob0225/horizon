@@ -10,7 +10,9 @@ use horizon_core::geometry::Vec3;
 const WOLF: u32 = 9;
 const AT: [f64; 3] = [8.5, 64.0, 8.5];
 
-fn game_with_armoured_wolf<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn game_with_armoured_wolf<'a>(
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let mut game = server_game(resources);
     let kind = game.res.mob_types().get("minecraft:wolf").unwrap().clone();
     let mut wolf = Mob::new(WOLF, kind, Vec3::new(AT[0], AT[1], AT[2]), 0.0);

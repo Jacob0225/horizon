@@ -5,8 +5,15 @@ use crate::game::Game;
 use horizon_client::items::ItemStack;
 
 /// A game on the prepared resources with a creative player (as `crossbow.rs`).
-fn game_with_player<'a>(root: &std::path::Path, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.to_path_buf(), crate::game::execution_role::ExecutionRole::IntegratedServer);
+fn game_with_player<'a>(
+    root: &std::path::Path,
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.to_path_buf(),
+        crate::game::execution_role::ExecutionRole::IntegratedServer,
+    );
     game.creative = true;
     game.player = Some(
         horizon_client::motion::PlayerMotion::new(

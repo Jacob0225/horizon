@@ -19,7 +19,11 @@ use std::sync::Arc;
 /// floor's dust reaches the particle engine.
 fn game<'a>(resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Option<Game<'a>> {
     let root = std::path::PathBuf::from(std::env::var_os("HORIZON_TEST_RESOURCES")?);
-    let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::Client);
+    let mut game = crate::game::game_tests::tests::loaded_game(
+        resources,
+        root.clone(),
+        crate::game::execution_role::ExecutionRole::Client,
+    );
     game.world
         .chunks
         .insert((0, 0), Arc::new(Chunk::empty(0, 0)));
@@ -101,7 +105,9 @@ fn crumbs(game: &mut Game<'_>) -> Vec<([f64; 3], [f64; 3])> {
 #[test]
 fn a_flying_player_leaves_no_sprint_dust() {
     let mut resources = None;
-    let Some(mut game) = game(&mut resources) else { return };
+    let Some(mut game) = game(&mut resources) else {
+        return;
+    };
     let mut player = PlayerMotion::new(game.motion, Vec3::new(0.5, 100.0, 0.5)).unwrap();
     player.sprinting = true;
     player.flying = true;
@@ -138,7 +144,9 @@ fn a_flying_player_leaves_no_sprint_dust() {
 #[test]
 fn every_sprinting_client_entity_leaves_a_crumb() {
     let mut resources = None;
-    let Some(mut game) = game(&mut resources) else { return };
+    let Some(mut game) = game(&mut resources) else {
+        return;
+    };
     let cat = runner(&mut game, 13001, "minecraft:cat", 2.5, 2.5);
     game.mobs[cat].extra.sprinting = true;
     let ocelot = runner(&mut game, 13002, "minecraft:ocelot", 4.5, 4.5);

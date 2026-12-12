@@ -111,12 +111,19 @@ mod tests {
     /// A game on the prepared resources with an empty chunk at (0, 0), the
     /// window's player (the camera the dust needs) and one breeze standing
     /// with its feet at `feet`.
-    fn game_with_breeze<'a>(feet: Vec3, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+    fn game_with_breeze<'a>(
+        feet: Vec3,
+        resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+    ) -> Game<'a> {
         let root = std::path::PathBuf::from(
             std::env::var_os("HORIZON_TEST_RESOURCES")
                 .expect("set HORIZON_TEST_RESOURCES to prepared resources"),
         );
-        let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::Client);
+        let mut game = crate::game::game_tests::tests::loaded_game(
+            resources,
+            root.clone(),
+            crate::game::execution_role::ExecutionRole::Client,
+        );
         game.world
             .chunks
             .insert((0, 0), Arc::new(Chunk::empty(0, 0)));

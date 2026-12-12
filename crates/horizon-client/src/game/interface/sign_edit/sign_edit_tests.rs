@@ -33,12 +33,19 @@ struct Edits<'a> {
 impl<'a> Edits<'a> {
     /// A fresh world: the blocks `setup` names, two players beside `SIGN`
     /// (A at x+2.5, B at x-1.5, one block south).
-    fn new(setup: &[&str], resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Self {
+    fn new(
+        setup: &[&str],
+        resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+    ) -> Self {
         let root = std::path::PathBuf::from(
             std::env::var_os("HORIZON_TEST_RESOURCES")
                 .expect("set HORIZON_TEST_RESOURCES to prepared resources"),
         );
-        let mut game = crate::game::game_tests::tests::loaded_game(resources, root.clone(), crate::game::execution_role::ExecutionRole::IntegratedServer);
+        let mut game = crate::game::game_tests::tests::loaded_game(
+            resources,
+            root.clone(),
+            crate::game::execution_role::ExecutionRole::IntegratedServer,
+        );
         game.build_registries();
         game.set_allow_commands(true);
         game.world
@@ -294,9 +301,10 @@ fn a_sign_lets_its_editor_go_when_they_walk_away_or_leave() {
 #[ignore = "daily"]
 fn a_dye_is_refused_while_another_player_edits_the_sign() {
     let mut resources = None;
-    let mut w = Edits::new(&[
-        "setblock 4 100 4 oak_sign{front_text:{messages:[\"hello\",\"\",\"\",\"\"]}}",
-    ], &mut resources);
+    let mut w = Edits::new(
+        &["setblock 4 100 4 oak_sign{front_text:{messages:[\"hello\",\"\",\"\",\"\"]}}"],
+        &mut resources,
+    );
     w.click(A, SIGN);
     assert!(w.opened(A));
     w.hold(B, ItemStack::new("minecraft:red_dye", 4));
@@ -356,7 +364,10 @@ fn the_editor_opens_only_on_plain_text() {
 #[ignore = "daily"]
 fn a_placed_sign_with_a_translated_line_opens_no_editor() {
     let mut resources = None;
-    let mut w = Edits::new(&["setblock 4 99 4 stone", "setblock 6 99 4 stone"], &mut resources);
+    let mut w = Edits::new(
+        &["setblock 4 99 4 stone", "setblock 6 99 4 stone"],
+        &mut resources,
+    );
     // The sign item's text (`DataComponents.SIGN_TEXT_FRONT`, which
     // `SignBlockEntity.applyImplicitComponents` puts on the placed sign).
     let mut stack = ItemStack::new("minecraft:oak_sign", 1);

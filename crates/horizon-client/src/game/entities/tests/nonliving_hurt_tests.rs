@@ -23,7 +23,10 @@ fn damage_events() -> Vec<Posted> {
 
 /// A forced-loaded chunk with a stone floor at y 99 and a cactus on sand at
 /// each of `cacti` (x, z) at y 100.
-fn scene<'a>(cacti: &[(i32, i32)], resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
+fn scene<'a>(
+    cacti: &[(i32, i32)],
+    resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+) -> Game<'a> {
     let mut game = server_game(resources);
     game.build_registries();
     game.set_allow_commands(true);

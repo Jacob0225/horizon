@@ -501,8 +501,15 @@ mod tests {
         assert!(mob_ns > 0.0 && mob_ns < 50_000.0, "{mob_ns}");
     }
 
-    fn server_game<'a>(root: &Path, resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>) -> Game<'a> {
-        crate::game::game_tests::tests::loaded_game(resources, root.to_path_buf(), crate::game::execution_role::ExecutionRole::IntegratedServer)
+    fn server_game<'a>(
+        root: &Path,
+        resources: &'a mut Option<std::sync::Arc<crate::game::Resources>>,
+    ) -> Game<'a> {
+        crate::game::game_tests::tests::loaded_game(
+            resources,
+            root.to_path_buf(),
+            crate::game::execution_role::ExecutionRole::IntegratedServer,
+        )
     }
 
     /// A server that holds a seed, a world name, a player's name, a named mob and a sign writes a capture with none of them.
