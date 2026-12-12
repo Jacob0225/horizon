@@ -605,6 +605,82 @@ mod tests {
         assert!(drops.is_empty());
     }
 
+    /// The stack's patched `minecraft:cooking_fuel` governs ignition: an added component
+    /// burns a non-fuel item for the patched time at the patched speed, a replaced one
+    /// overrides the type default (also when refuelling while lit), and a removed one
+    /// leaves a fuel item unable to light the furnace.
+    #[test]
+    fn stack_patched_cooking_fuel_governs_ignition() {
+        use horizon_core::nbt::Tag;
+        let (items, recipes, providers) = data("patched-fuel");
+        let context = crate::test_resources::server_loop_context();
+        let patched = |id: &str, burn: i32, speed: f32, count: u32| {
+            let mut stack = ItemStack::new(id, count);
+            stack.data_mut().set_loot_component(
+                "minecraft:cooking_fuel",
+                &Some(Tag::compound([
+                    ("burn_time", Tag::Int(burn)),
+                    ("speed_multiplier", Tag::Float(speed.to_bits())),
+                ])),
+            );
+            stack
+        };
+        let furnace = |fuel: ItemStack, lit_remaining: i32, lit_total: i32, timer: i32| Furnace {
+            kind: FurnaceKind::Furnace,
+            items: [Some(ItemStack::new("test:ore", 1)), Some(fuel), None],
+            lit_remaining,
+            lit_total,
+            cooking_timer: timer,
+            cooking_total: 200,
+            speed: 1.0,
+            recipes_used: HashMap::new(),
+        };
+        let tick = |f: &mut Furnace| {
+            f.tick(
+                context,
+                &recipes,
+                &items,
+                &providers,
+                &mut Vec::new(),
+                &|s| crate::crafting::CraftingRemainder::crafting_remainder(&items, s),
+            )
+        };
+        // Added on `test:husk`, which carries no fuel of its own: 20 ticks at 4x speed.
+        let mut f = furnace(patched("test:husk", 20, 4.0, 1), 0, 0, 0);
+        assert_eq!(tick(&mut f), Some(true));
+        assert_eq!((f.lit_total, f.lit_remaining), (20, 20));
+        assert_eq!(f.cooking_total, 50);
+        assert!(f.items[1].is_none(), "the patched fuel was consumed");
+        // Replaced on `test:coal` (default 200): the patch's 7 wins.
+        let mut f = furnace(patched("test:coal", 7, 1.0, 1), 0, 0, 0);
+        assert_eq!(tick(&mut f), Some(true));
+        assert_eq!(f.lit_total, 7);
+        assert!(f.items[1].is_none());
+        // Removed from `test:coal`: no fuel, no light, the stack stays.
+        let mut stripped = ItemStack::new("test:coal", 1);
+        stripped.data_mut().set_other(
+            "!minecraft:cooking_fuel",
+            Some(Tag::Compound(Default::default())),
+        );
+        let mut f = furnace(stripped, 0, 0, 0);
+        assert_eq!(tick(&mut f), None);
+        assert_eq!((f.lit_remaining, f.lit_total, f.cooking_timer), (0, 0, 0));
+        assert_eq!(f.items[1].as_ref().map(|s| s.count), Some(1));
+        // Refuelling while lit takes the patched duration too, and stays lit.
+        let mut f = furnace(patched("test:coal", 7, 1.0, 2), 1, 1600, 10);
+        assert_eq!(
+            tick(&mut f),
+            None,
+            "lit before and after: no block-state change"
+        );
+        assert_eq!(f.lit_total, 7);
+        assert_eq!(
+            f.items[1].as_ref().map(|s| s.count),
+            Some(1),
+            "one fuel spent"
+        );
+    }
+
     /// `tick_to_burn` stops where `AbstractFurnaceBlockEntity.burn` makes the result: the
     /// finished cook comes back with its recipe and result, nothing made yet. `burn` then
     /// makes the result the caller settled on (a mod's, through `prepare_block_craft`). No
