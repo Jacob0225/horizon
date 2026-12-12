@@ -336,7 +336,10 @@ def run_one_process_each(variable, jobs=None, report=None):
         # needs_commands ends each command with the test's exact name, after `-p PACKAGE`.
         entry = {"package": command[command.index("-p") + 1], "test": safe_identity(command[-1])}
         print(f"$ {shlex.join(command)}", flush=True)
-        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+        # Through game_env like the shards: fresh scratch homes and the 16 MiB
+        # minimum thread stack, keeping the required harness variable itself.
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                   errors="replace", env=lab.game_env())
         passed = False
         for line in process.stdout:
             print(line, end="", flush=True)

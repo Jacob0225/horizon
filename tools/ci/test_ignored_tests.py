@@ -46,6 +46,31 @@ class IgnoredTestsHomeTest(unittest.TestCase):
             self.assertNotEqual(homes[0], homes[1])
             self.assertTrue(all(not home.parent.exists() for home in homes))
 
+    def test_one_process_each_runs_with_a_game_env_environment(self):
+        environments = []
+
+        class FakeProcess:
+            def __init__(self, command, **kwargs):
+                environments.append(kwargs["env"])
+                self.stdout = ["test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured\n"]
+
+            def wait(self):
+                return 0
+
+        command = ["cargo", "test", "-p", "horizon-client", "--lib", "--", "--exact", "fixture"]
+        with patch.dict(os.environ, HORIZON_FAKE_NEEDS="prepared-fixture"):
+            os.environ.pop("RUST_MIN_STACK", None)
+            with patch.object(ignored_tests, "needs_commands", return_value=[command]):
+                with patch.object(ignored_tests.subprocess, "Popen", FakeProcess):
+                    self.assertEqual(ignored_tests.run_one_process_each("HORIZON_FAKE_NEEDS"), 0)
+                self.assertEqual(environments[0]["HORIZON_FAKE_NEEDS"], "prepared-fixture")
+                self.assertEqual(environments[0]["RUST_MIN_STACK"], "16777216")
+                self.assertTrue(Path(environments[0]["HORIZON_HOME"]).is_dir())
+                # A caller's explicit stack still wins over the game_env default.
+                os.environ["RUST_MIN_STACK"] = "33554432"
+                self.assertEqual(ignored_tests.run_one_process_each("HORIZON_FAKE_NEEDS"), 0)
+            self.assertEqual(environments[1]["RUST_MIN_STACK"], "33554432")
+
 
 if __name__ == "__main__":
     unittest.main()
