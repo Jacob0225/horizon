@@ -7164,16 +7164,12 @@ impl Game<'_> {
         let mob = (m.id, super::native_hooks::mob_kind(m));
         // `Sheep.shear` adds a spread on top of the ItemEntity's own motion.
         let mut wool = false;
-        // A collar-dye item of the collar's own colour (or with no dye
-        // component) falls through the heal, armour and sit branches below
-        // without being consumed, exactly as vanilla's dye branch passes to
-        // `super.mobInteract`; a different colour dyes instead.
-        let collar_dye_tagged = match species {
-            Species::Wolf => wolf_collar_dye,
-            Species::Cat => cat_collar_dye,
-            _ => false,
-        };
-        let collar_dye_blocked = collar_dye_tagged
+        // A cat collar-dye item of the collar's own colour (or with no dye
+        // component) skips the heal branch below (vanilla's `else if`) but
+        // still falls through to sitting; the wolf dye branch instead passes
+        // to `super.mobInteract` past heal (which vanilla checks first),
+        // armour and sit. A different colour dyes instead on both.
+        let collar_dye_blocked = cat_collar_dye
             && m.extra.tame
             && m.extra.owner == Some(acting)
             && collar_dye_color.is_none_or(|c| c == m.extra.color);
@@ -7285,12 +7281,7 @@ impl Game<'_> {
             }
             // Wolf.mobInteract: heal, dye the collar or sit/stand when tame;
             // a bone tames a wild one a third of the time.
-            Species::Wolf
-                if m.extra.tame
-                    && is_food
-                    && m.health < m.attrs.max_health
-                    && !collar_dye_blocked =>
-            {
+            Species::Wolf if m.extra.tame && is_food && m.health < m.attrs.max_health => {
                 let heal = self
                     .res
                     .items()
@@ -7309,7 +7300,7 @@ impl Game<'_> {
                     && m.extra.owner == Some(acting)
                     && m.extra.body_id().is_none()
                     && !m.is_baby()
-                    && !collar_dye_blocked =>
+                    && !wolf_collar_dye =>
             {
                 let mut body = ItemStack::new(item.as_str(), 1);
                 body.damage = held_damage.max(0) as u32;
@@ -7332,7 +7323,7 @@ impl Game<'_> {
                     && m.extra.sitting
                     && m.extra.body_id().is_some()
                     && m.extra.body_damage() > 0
-                    && !collar_dye_blocked =>
+                    && !wolf_collar_dye =>
             {
                 m.extra.set_body_damage(
                     m.extra.body_damage()
@@ -7356,7 +7347,7 @@ impl Game<'_> {
             Species::Wolf
                 if m.extra.tame
                     && m.extra.owner == Some(acting)
-                    && !collar_dye_blocked
+                    && !wolf_collar_dye
                     && !(is_food && takes_food(m)) =>
             {
                 m.extra.sitting = !m.extra.sitting;
@@ -7432,10 +7423,7 @@ impl Game<'_> {
             // grows a baby with the food; only when it did not does the owner
             // make the pet sit or stand.
             Species::Cat
-                if m.extra.tame
-                    && m.extra.owner == Some(acting)
-                    && !collar_dye_blocked
-                    && !(is_food && takes_food(m)) =>
+                if m.extra.tame && m.extra.owner == Some(acting) && !(is_food && takes_food(m)) =>
             {
                 m.extra.sitting = !m.extra.sitting;
                 self.world.modified.insert((
