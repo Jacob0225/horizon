@@ -485,6 +485,26 @@ impl Opt {
                 "options.textureFiltering.rgss",
                 "options.textureFiltering.anisotropic",
             ][s.file.int("textureFiltering").clamp(0, 2) as usize],
+            // Options.musicToast: a tooltip per value.
+            Opt::MusicToast => [
+                "options.musicToast.never",
+                "options.musicToast.pauseMenu",
+                "options.musicToast.pauseMenuAndToast",
+            ][s.file.int("musicToast").clamp(0, 2) as usize],
+            // Options.sharePresence: a tooltip per value.
+            Opt::SharePresence => [
+                "options.sharePresence.none",
+                "options.sharePresence.limited",
+                "options.sharePresence.all",
+            ][s.file.int("sharePresence").clamp(0, 2) as usize],
+            // Options.directionalAudio: a tooltip per value.
+            Opt::DirectionalAudio => {
+                if s.file.bool("directionalAudio") {
+                    "options.directionalAudio.on"
+                } else {
+                    "options.directionalAudio.off"
+                }
+            }
             // InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY: Cmd+B on macOS.
             Opt::NarratorHotkey if cfg!(target_os = "macos") => {
                 "options.accessibility.narrator_hotkey.mac"
@@ -6498,6 +6518,35 @@ mod tests {
                 format!("options.prioritizeChunkUpdates.{name}.tooltip")
             );
         }
+        for (value, name) in ["never", "pauseMenu", "pauseMenuAndToast"]
+            .iter()
+            .enumerate()
+        {
+            s.file
+                .set("musicToast", crate::options_file::V::Int(value as i32));
+            assert_eq!(
+                Opt::MusicToast.tooltip_key(&s),
+                format!("options.musicToast.{name}.tooltip")
+            );
+        }
+        for (value, name) in ["none", "limited", "all"].iter().enumerate() {
+            s.file
+                .set("sharePresence", crate::options_file::V::Int(value as i32));
+            assert_eq!(
+                Opt::SharePresence.tooltip_key(&s),
+                format!("options.sharePresence.{name}.tooltip")
+            );
+        }
+        assert_eq!(
+            Opt::DirectionalAudio.tooltip_key(&s),
+            "options.directionalAudio.off.tooltip"
+        );
+        s.file
+            .set("directionalAudio", crate::options_file::V::Bool(true));
+        assert_eq!(
+            Opt::DirectionalAudio.tooltip_key(&s),
+            "options.directionalAudio.on.tooltip"
+        );
         assert_eq!(
             Opt::MenuBlur.tooltip_key(&s),
             "options.accessibility.menu_background_blurriness.tooltip"
