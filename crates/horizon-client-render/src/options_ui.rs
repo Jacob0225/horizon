@@ -505,6 +505,10 @@ impl Opt {
                     "options.directionalAudio.off"
                 }
             }
+            // Options.improvedTransparency's tooltip is the OIT one.
+            Opt::ImprovedTransparency => "options.improvedTransparency.oit",
+            // Options.realmsNotifications: the caption's `.button` is not in its tooltip key.
+            Opt::RealmsNotifications => "options.realmsNotifications",
             // InputQuirks.REPLACE_CTRL_KEY_WITH_CMD_KEY: Cmd+B on macOS.
             Opt::NarratorHotkey if cfg!(target_os = "macos") => {
                 "options.accessibility.narrator_hotkey.mac"
@@ -6682,6 +6686,21 @@ mod tests {
             Opt::DirectionalAudio.tooltip_key(&s),
             "options.directionalAudio.on.tooltip"
         );
+        for enabled in [false, true] {
+            s.improved_transparency = enabled;
+            assert_eq!(
+                Opt::ImprovedTransparency.tooltip_key(&s),
+                "options.improvedTransparency.oit.tooltip",
+                "{enabled}"
+            );
+            s.file
+                .set("realmsNotifications", crate::options_file::V::Bool(enabled));
+            assert_eq!(
+                Opt::RealmsNotifications.tooltip_key(&s),
+                "options.realmsNotifications.tooltip",
+                "{enabled}"
+            );
+        }
         assert_eq!(
             Opt::MenuBlur.tooltip_key(&s),
             "options.accessibility.menu_background_blurriness.tooltip"
