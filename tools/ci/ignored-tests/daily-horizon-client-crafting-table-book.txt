@@ -1,1 +1,2 @@
 horizon-client game::recipe_book::tests::a_servers_crafting_table_has_the_book lib daily resources
+horizon-client game::inventory_slots::crafting_slot_edits_move_the_hit_target_and_keep_player_inventory lib daily resources

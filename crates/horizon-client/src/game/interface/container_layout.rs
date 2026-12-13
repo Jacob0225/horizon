@@ -13,6 +13,7 @@ thread_local! {
 pub(super) struct SlotInputs {
     count: usize,
     craft_size: usize,
+    crafting_slot_edit: Option<[[f32; 2]; 10]>,
     creative_inventory: bool,
     creative_tab: bool,
     station: Option<(std::mem::Discriminant<super::stations::Kind>, usize)>,
@@ -120,6 +121,7 @@ impl Game<'_> {
             slot_inputs: SlotInputs {
                 count: self.slot_count(),
                 craft_size: self.craft_size,
+                crafting_slot_edit: self.crafting_table_slot_edit(),
                 creative_inventory: self.creative_inventory_open(),
                 creative_tab: self.creative_tab_open(),
                 station: self

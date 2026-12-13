@@ -5,6 +5,98 @@ use super::*;
 #[cfg(test)]
 thread_local! { pub(in crate::game) static SLOT_POSITIONS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) }; }
 
+const STOCK_CRAFTING_SLOTS: [[f32; 2]; 10] = [
+    [30.0, 17.0],
+    [48.0, 17.0],
+    [66.0, 17.0],
+    [30.0, 35.0],
+    [48.0, 35.0],
+    [66.0, 35.0],
+    [30.0, 53.0],
+    [48.0, 53.0],
+    [66.0, 53.0],
+    [124.0, 35.0],
+];
+
+fn valid_crafting_slot_edit(positions: &[[f32; 2]; 10]) -> bool {
+    positions.iter().enumerate().all(|(i, &[x, y])| {
+        (26.0..=158.0).contains(&x)
+            && (16.0..=54.0).contains(&y)
+            && positions[..i]
+                .iter()
+                .all(|&[a, b]| (x - a).abs() >= 18.0 || (y - b).abs() >= 18.0)
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn crafting_slot_edits_keep_the_hover_boxes_disjoint_and_in_bounds() {
+    let mut slots = STOCK_CRAFTING_SLOTS;
+    slots.swap(0, 9);
+    assert!(valid_crafting_slot_edit(&slots));
+    slots[0][0] = f32::NAN;
+    assert!(!valid_crafting_slot_edit(&slots));
+    slots[0] = slots[1];
+    assert!(!valid_crafting_slot_edit(&slots));
+    slots[0] = [25.0, 17.0];
+    assert!(!valid_crafting_slot_edit(&slots));
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "daily"]
+fn crafting_slot_edits_move_the_hit_target_and_keep_player_inventory() {
+    use mod_api::{ClientHost, CraftingTableSlotsEvent, Hooks, ModEntry};
+
+    struct TableLayout;
+    #[mod_api::__subscriptions]
+    impl Hooks for TableLayout {
+        fn crafting_table_slots(
+            &self,
+            _: &dyn ClientHost,
+            event: &mut CraftingTableSlotsEvent<'_>,
+        ) {
+            event.positions.swap(0, 9);
+        }
+    }
+
+    mod_platform::testing::with_mods(
+        vec![ModEntry::new("table_layout", Box::new(TableLayout))].into(),
+        || {
+            crate::game::native_entity_refs::tests::with_client_game(|game| {
+                let (pipe, _server) = horizon_protocol::connection::Pipe::pair();
+                game.connect_local(pipe, "Crafter").unwrap();
+                game.title = None;
+                game.screen = Screen::Inventory;
+                game.container = None;
+                game.craft_size = 3;
+                game.remote
+                    .as_mut()
+                    .unwrap()
+                    .menu
+                    .set(Some((3, "minecraft:crafting".into())));
+                game.settings.gui_scale = 1;
+                let batch = HudBatch::new([640, 360], game.settings.gui_scale_inputs());
+                let layout = game.container_layout(&batch);
+                let (ox, oy) = layout.origin;
+                assert_eq!(game.slot_position(100), (124.0, 35.0));
+                assert_eq!(game.slot_position(200), (30.0, 17.0));
+                assert_eq!(game.slot_at(&batch, ox + 125.0, oy + 36.0), Some(100));
+                assert_eq!(game.slot_at(&batch, ox + 31.0, oy + 18.0), Some(200));
+                assert!(
+                    layout
+                        .slots
+                        .contains(&(100, [ox + 123.0, oy + 34.0, 18.0, 18.0]))
+                );
+
+                game.remote.as_mut().unwrap().menu.set(None);
+                game.craft_size = 2;
+                assert_eq!(game.slot_position(100), (98.0, 18.0));
+            })
+        },
+    );
+}
+
 impl Game<'_> {
     pub(super) fn draw_item(&self, batch: &mut HudBatch, stack: &ItemStack, x: f32, y: f32) {
         // `GuiGraphicsExtractor.item`: the resolved item model (tints, foil and
@@ -169,6 +261,30 @@ impl Game<'_> {
         let x = x + self.recipe_book_shift(batch.width) - self.screen_room_shift(batch);
         (x, y)
     }
+    pub(super) fn crafting_table_slot_edit(&self) -> Option<[[f32; 2]; 10]> {
+        if self.screen != Screen::Inventory
+            || self.craft_size != 3
+            || self.remote_menu_type() != Some("minecraft:crafting")
+            || !mod_api::__private::listened(mod_api::HookId::CraftingTableSlots)
+        {
+            return None;
+        }
+        let cache = &self.screen_state.build.crafting_slots;
+        if let Some((frame, positions)) = cache.get()
+            && frame == self.frames
+        {
+            return (positions != STOCK_CRAFTING_SLOTS).then_some(positions);
+        }
+        cache.set(Some((self.frames, STOCK_CRAFTING_SLOTS)));
+        let mut positions = STOCK_CRAFTING_SLOTS;
+        self.native_crafting_table_slots(&mut positions);
+        if !valid_crafting_slot_edit(&positions) {
+            positions = STOCK_CRAFTING_SLOTS;
+        }
+        cache.set(Some((self.frames, positions)));
+        (positions != STOCK_CRAFTING_SLOTS).then_some(positions)
+    }
+
     /// InventoryMenu / CraftingMenu slot layouts.
     pub(super) fn slot_position(&self, i: usize) -> (f32, f32) {
         #[cfg(test)]
@@ -194,6 +310,17 @@ impl Game<'_> {
             return p;
         }
         let table = self.craft_size == 3;
+        let crafting_index = match i {
+            100..109 => Some(i - 100),
+            200 => Some(9),
+            _ => None,
+        };
+        if let Some(index) = crafting_index
+            && let Some(positions) = self.crafting_table_slot_edit()
+        {
+            let [x, y] = positions[index];
+            return (x, y);
+        }
         // ContainerScreen (3 rows) shifts the player inventory down by one pixel.
         // ChestMenu: the inventory sits `18 * (rows - 3) + 1` lower than the
         // 3-row layout of the other menus.
@@ -587,6 +714,29 @@ impl Game<'_> {
                         [0.0; 2],
                         [256.0; 2],
                     );
+                    if let Some(positions) = self.crafting_table_slot_edit() {
+                        // Cover the stock crafting wells and arrow while preserving the other
+                        // parts of the panel, including the inventory and recipe book button.
+                        batch.fill(
+                            atlas,
+                            ox + 25.0,
+                            oy + 15.0,
+                            150.0,
+                            57.0,
+                            rgba(198, 198, 198, 255),
+                        );
+                        for [x, y] in positions {
+                            batch.fill(
+                                atlas,
+                                ox + x - 1.0,
+                                oy + y - 1.0,
+                                18.0,
+                                18.0,
+                                rgba(80, 80, 80, 255),
+                            );
+                            batch.fill(atlas, ox + x, oy + y, 16.0, 16.0, rgba(145, 145, 145, 255));
+                        }
+                    }
                     self.draw_screen_phase(
                         batch,
                         horizon_client::screen_draw::RenderPhase::Background,

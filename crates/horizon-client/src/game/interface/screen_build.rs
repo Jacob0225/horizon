@@ -335,6 +335,7 @@ pub(super) struct ScreenBuildState {
     effects: std::cell::Cell<Option<EffectsMemo>>,
     /// The frame's `screen_room` answer, while this frame asked for one.
     room: std::cell::Cell<Option<RoomMemo>>,
+    pub(super) crafting_slots: std::cell::Cell<Option<(u64, [[f32; 2]; 10])>>,
     #[cfg(test)]
     builds: u32,
 }
@@ -343,6 +344,7 @@ impl ScreenBuildState {
     /// A fresh overlay instance must build even when its kind is unchanged.
     pub(super) fn reopened(&mut self) {
         self.current = None;
+        self.crafting_slots.set(None);
     }
 
     /// The answer this frame already took for `screen` in `space`, so a

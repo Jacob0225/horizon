@@ -40,3 +40,27 @@ reported by `ClientHost::screen_exclusion`. If the panel does not fit, skip
 painting and hit testing it. Reservation affects the geometry that the
 engine already uses to draw and hit-test the slots. It does not add or
 reassign slots.
+
+## Reposition crafting table slots
+
+Use `Hooks::crafting_table_slots` on a server-opened vanilla crafting table
+to adjust the nine input slots and the result. The hook receives the current
+layout in row order, with the result last. Coordinates are the top-left
+corner of each item box, relative to the table panel in GUI pixels.
+
+```rust,ignore
+fn crafting_table_slots(&self, _: &dyn ClientHost, event: &mut CraftingTableSlotsEvent<'_>) {
+    for (index, position) in event.positions[..9].iter_mut().enumerate() {
+        *position = [30.0 + (index % 3) as f32 * 22.0, 16.0 + (index / 3) as f32 * 19.0];
+    }
+    event.positions[9] = [132.0, 35.0];
+}
+```
+
+Import `CraftingTableSlotsEvent` from `mod_api`. Keep the query pure and
+cheap. The engine reuses its answer for rendering and input within the
+frame. Each position must be within x=26..158 and y=16..54, inclusive,
+and all 18×18 hit boxes must be disjoint. Invalid edits restore the stock
+positions. A valid changed layout draws the relocated wells on a plain
+crafting surface. The player inventory, menu slot identities and server
+transactions keep their existing behavior.

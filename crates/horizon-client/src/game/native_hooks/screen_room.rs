@@ -28,4 +28,8 @@ impl Game<'_> {
     pub(in crate::game) fn native_screen_room_left(&self, screen: &ScreenView<'_>, left: &mut f32) {
         self.fire_screen_room_left(screen, left);
     }
+
+    pub(in crate::game) fn native_crafting_table_slots(&self, positions: &mut [[f32; 2]; 10]) {
+        self.fire_crafting_table_slots(positions);
+    }
 }
