@@ -10,7 +10,7 @@ use mod_api::__private::game::*;
 pub(in crate::game) mod cauldron_contents;
 #[cfg(test)]
 mod contents_changed_tests;
-mod crafter;
+pub(in crate::game) mod crafter;
 pub(in crate::game) mod native_energy;
 pub(in crate::game) mod native_fluids;
 pub(in crate::game) mod native_items;

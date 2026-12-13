@@ -58,8 +58,11 @@ impl Game<'_> {
             "minecraft:generic_3x3" => slots(9),
             "minecraft:brewing_stand" => slots(5),
             // CrafterMenu: the grid, the inventory, then the result (the
-            // client's own).
-            "minecraft:crafter_3x3" => slots(9),
+            // client's own): menu 45 is the result slot.
+            "minecraft:crafter_3x3" => match s {
+                45 => Some(super::super::machines::crafter::RESULT_SLOT),
+                _ => slots(9),
+            },
             // HorseInventoryMenu: the saddle, the body armour, the chest,
             // then the inventory.
             m if m.starts_with(MOUNT_MENU) => {

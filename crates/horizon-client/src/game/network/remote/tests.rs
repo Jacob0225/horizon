@@ -1180,6 +1180,23 @@ fn client_menu_slot_mapping_covers_inventory_and_containers() {
         );
         assert_eq!(super::Game::inventory_screen_slot(name, count), None);
     }
+    // CrafterMenu: 9 grid + 27 inventory + 9 hotbar, then the result.
+    assert_eq!(
+        super::Game::inventory_screen_slot("minecraft:crafter_3x3", 0),
+        Some(300)
+    );
+    assert_eq!(
+        super::Game::inventory_screen_slot("minecraft:crafter_3x3", 9),
+        Some(9)
+    );
+    assert_eq!(
+        super::Game::inventory_screen_slot("minecraft:crafter_3x3", 45),
+        Some(309)
+    );
+    assert_eq!(
+        super::Game::inventory_screen_slot("minecraft:crafter_3x3", 46),
+        None
+    );
     assert_eq!(
         super::Game::inventory_screen_slot("minecraft:unknown", 0),
         None
