@@ -98,6 +98,7 @@ impl PlayerMotion {
             spin_targets: Vec::new(),
             spin_hit: None,
             sprinting: false,
+            flight_sprint_ticks: 0,
             sprint_input: crate::sprint::SprintState::default(),
             shift_key_down: false,
             local_crouching: false,

@@ -386,6 +386,7 @@ pub fn put_body(w: &mut W, body: &PlayerMotion) {
         spin_targets: _,
         spin_hit: _,
         sprinting,
+        flight_sprint_ticks: _, // Local creative-flight profile is outside LAN prediction traces.
         sprint_input,
         shift_key_down,
         local_crouching,
