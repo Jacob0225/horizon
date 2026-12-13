@@ -324,7 +324,7 @@ struct EffectsMemo {
 struct RoomMemo {
     frame: u64,
     screen: Screen,
-    room: f32,
+    room: [f32; 2],
 }
 
 /// The open screen's build and what it was made from.
@@ -376,7 +376,7 @@ impl ScreenBuildState {
     }
 
     /// The room the mods asked this frame for `screen`, if they were asked.
-    pub(super) fn room_answer(&self, frame: u64, screen: Screen) -> Option<f32> {
+    pub(super) fn room_answer(&self, frame: u64, screen: Screen) -> Option<[f32; 2]> {
         self.room
             .get()
             .filter(|memo| memo.frame == frame && memo.screen == screen)
@@ -384,7 +384,7 @@ impl ScreenBuildState {
     }
 
     /// Keeps this frame's room for the layout's other inputs in the same frame.
-    pub(super) fn keep_room_answer(&self, frame: u64, screen: Screen, room: f32) {
+    pub(super) fn keep_room_answer(&self, frame: u64, screen: Screen, room: [f32; 2]) {
         self.room.set(Some(RoomMemo {
             frame,
             screen,

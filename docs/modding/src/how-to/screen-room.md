@@ -26,3 +26,17 @@ A negative or non-finite final answer counts as zero. Zero and absent listeners 
 ## Frame lifetime
 
 The answer is queried at most once per frame and screen and reused by every layout consumer that frame. A recursive layout query during dispatch sees zero, avoiding recursive dispatch. The next frame queries again. A geometry-changing answer rebuilds the layout that frame; unchanged geometry reuses the existing build, even if the numerical answer changed without affecting the resulting layout.
+
+## Reserve the left side
+
+Use `Hooks::screen_room_left` for a panel on the left, with
+`event.left = event.left.max(panel_width_with_gap)`. The right-side hook
+continues to work unchanged. When both reservations fit, Horizon centers
+the container and both panels as a group.
+
+Horizon ignores the left reservation while the built-in recipe book is
+open. A panel should use the final container bounds and avoid the areas
+reported by `ClientHost::screen_exclusion`. If the panel does not fit, skip
+painting and hit testing it. Reservation affects the geometry that the
+engine already uses to draw and hit-test the slots. It does not add or
+reassign slots.

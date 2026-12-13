@@ -24,4 +24,8 @@ impl Game<'_> {
     pub(in crate::game) fn native_screen_room(&self, screen: &ScreenView<'_>, right: &mut f32) {
         self.fire_screen_room(screen, right);
     }
+
+    pub(in crate::game) fn native_screen_room_left(&self, screen: &ScreenView<'_>, left: &mut f32) {
+        self.fire_screen_room_left(screen, left);
+    }
 }
